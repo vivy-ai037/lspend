@@ -1,0 +1,237 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --font-serif: "Noto Serif TC", Georgia, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* Dark Mode (Default) */
+:root,
+[data-theme="dark"] {
+  --bg-ground: #181a1d;
+  --bg-panel: #23272c;
+  --bg-panel-alt: #2a2f36;
+  --bg-hover: #31363e;
+  --bg-subtle: #2e333b;
+  --ink-primary: #e8eaed;
+  --ink-secondary: #a3a8ad;
+  --ink-muted: #6b7075;
+  --ink-danger: #e0a0a0;
+  --border-main: #3a3f46;
+  --border-subtle: #31363e;
+  --border-danger: #5c4040;
+  --sel-bg: #c4cfe0;
+  --sel-ink: #181a1d;
+  --grid-dot: rgba(200, 205, 212, 0.05);
+  --trim-fg: #586066;
+  --hatch-stroke: rgba(200, 205, 212, 0.2);
+
+  /* Minimalist accent palette */
+  --accent-slate: #7c83a8;
+  --accent-sage: #8da9a4;
+  --accent-teal: #6d9a98;
+  --accent-warm: #c9a88a;
+  --accent-mauve: #a892b8;
+  --accent-mint: #8fc3b3;
+  --accent-amber: #d9b36f;
+  --accent-plum: #b07aa1;
+  --accent-peach: #e0a458;
+}
+
+/* Light Mode */
+[data-theme="light"] {
+  --bg-ground: #eceae3;
+  --bg-panel: #f5f4ef;
+  --bg-panel-alt: #e6e4dc;
+  --bg-hover: #dedcd2;
+  --bg-subtle: #e2e0d7;
+  --ink-primary: #1c1e20;
+  --ink-secondary: #4e5358;
+  --ink-muted: #767c82;
+  --border-main: #25282b;
+  --border-subtle: #bdb9ae;
+  --sel-bg: #1c1e20;
+  --sel-ink: #f5f4ef;
+  --grid-dot: rgba(28, 30, 32, 0.06);
+  --trim-fg: #6b7075;
+  --hatch-stroke: rgba(28, 30, 32, 0.24);
+}
+
+* {
+  border-radius: 0px !important;
+  box-shadow: none !important;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg-ground);
+  background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+  background-size: 6px 6px;
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.font-editorial {
+  font-family: var(--font-serif);
+}
+
+.font-ledger {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* YoRHa geometric diamond lattice trim */
+.yorha-trim {
+  height: 10px;
+  width: 100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='10' viewBox='0 0 24 10'%3E%3Cg fill='none' stroke='%23767c82' stroke-width='1'%3E%3Crect x='7' y='1.5' width='10' height='7' transform='rotate(45 12 5)'/%3E%3Cline x1='0' y1='5' x2='5' y2='5'/%3E%3Cline x1='19' y1='5' x2='24' y2='5'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-position: center;
+  opacity: 0.75;
+}
+
+/* E-ink / HUD diagonal hatch pattern */
+.hud-hatch {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 4px,
+    var(--hatch-stroke) 4px,
+    var(--hatch-stroke) 5px
+  );
+}
+
+/* Corner crosshair marks for YoRHa HUD panels */
+.yorha-panel {
+  position: relative;
+  background-color: var(--bg-panel);
+  border: 1px solid var(--border-main);
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.yorha-panel::before,
+.yorha-panel::after {
+  content: "+";
+  position: absolute;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1;
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+
+.yorha-panel::before {
+  top: 3px;
+  left: 4px;
+}
+
+.yorha-panel::after {
+  bottom: 3px;
+  right: 4px;
+}
+
+/* Inverted ink hover / active state */
+.yorha-invert-hover:hover {
+  background-color: var(--sel-bg) !important;
+  color: var(--sel-ink) !important;
+  border-color: var(--sel-bg) !important;
+}
+
+.yorha-invert-hover:hover * {
+  color: var(--sel-ink) !important;
+}
+
+::selection {
+  background: var(--sel-bg);
+  color: var(--sel-ink);
+}
+
+/* ================= HUD Animations ================= */
+/* Horizontal scan line */
+.hud-scan-line {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(to right, transparent, var(--sel-bg), transparent);
+  opacity: 0;
+  animation: hudScan 3s linear infinite;
+  pointer-events: none;
+  z-index: 10;
+}
+
+@keyframes hudScan {
+  0% { transform: translateY(-100%); opacity: 0; }
+  10% { opacity: 0.8; }
+  90% { opacity: 0.8; }
+  100% { transform: translateY(100%); opacity: 0; }
+}
+
+/* Pulse border */
+.hud-pulse {
+  position: relative;
+}
+.hud-pulse::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border: inherit;
+  opacity: 0;
+  animation: hudPulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  pointer-events: none;
+}
+
+@keyframes hudPulse {
+  0% { transform: scale(1); opacity: 0; }
+  50% { opacity: 0.5; }
+  100% { transform: scale(1.05); opacity: 0; }
+}
+
+/* Flicker text */
+.hud-flicker {
+  animation: hudFlicker 4s linear infinite;
+}
+
+@keyframes hudFlicker {
+  0%, 96%, 100% { opacity: 1; }
+  97% { opacity: 0.55; }
+  98% { opacity: 0.9; }
+}
+
+/* Rotating radar sweep */
+.hud-radar-sweep {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  border-top-color: var(--sel-bg);
+  animation: hudRotate 2s linear infinite;
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+@keyframes hudRotate {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Blip dot */
+.hud-blink {
+  animation: hudBlink 1.2s ease-in-out infinite;
+}
+
+@keyframes hudBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
