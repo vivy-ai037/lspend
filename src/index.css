@@ -265,6 +265,39 @@ body {
   opacity: 0;
   visibility: hidden;
 }
+.intro-active [data-intro-trim] {
+  opacity: 0;
+  visibility: hidden;
+}
+.intro-active [data-intro-trim].intro-revealed {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 500ms ease-out;
+}
+/* Sub-elements wait for their cursor: hidden under .intro-prep until the
+   tour step triggers them (.intro-on). Removed wholesale on finish/skip. */
+.intro-prep [data-intro-decode]:not(.intro-on),
+.intro-prep [data-intro-count]:not(.intro-on),
+.intro-prep [data-intro-pop]:not(.intro-on) {
+  opacity: 0;
+}
+.intro-prep [data-intro-rows]:not(.intro-on) > *,
+.intro-prep [data-intro-gauge]:not(.intro-on) > *,
+.intro-prep [data-intro-pop-children]:not(.intro-on) > * {
+  opacity: 0;
+}
+.intro-prep .intro-seg,
+.intro-prep .intro-lead {
+  opacity: 0;
+}
+.intro-landed {
+  animation: introLanded 450ms ease-out both;
+}
+@keyframes introLanded {
+  0% { opacity: 0.35; }
+  40% { opacity: 1; }
+  100% { opacity: 1; }
+}
 @keyframes introReveal {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
@@ -299,30 +332,6 @@ body {
   background-color: var(--sel-bg);
   color: var(--sel-ink);
 }
-.intro-ghost {
-  position: fixed;
-  border: 1px dashed var(--trim-fg);
-  opacity: 0;
-  animation: introGhost 900ms ease-out both;
-  pointer-events: none;
-}
-@keyframes introGhost {
-  0% { opacity: 0; }
-  18% { opacity: 0.85; }
-  70% { opacity: 0.5; }
-  100% { opacity: 0; }
-}
-.intro-target {
-  position: fixed;
-  width: 14px;
-  height: 14px;
-  margin: -7px 0 0 -7px;
-  border: 1px solid var(--ink-secondary);
-  transform: rotate(45deg);
-  opacity: 0;
-  animation: introGhost 900ms ease-out both;
-  pointer-events: none;
-}
 .intro-pulse {
   position: fixed;
   width: 16px;
@@ -335,6 +344,117 @@ body {
 @keyframes introPulse {
   0% { transform: rotate(45deg) scale(0.4); opacity: 0.95; }
   100% { transform: rotate(45deg) scale(2.6); opacity: 0; }
+}
+.intro-pulse-small {
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+}
+/* Faint diamond trail left by a fast-moving cursor. */
+.intro-trail {
+  position: fixed;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border: 1px solid var(--ink-secondary);
+  pointer-events: none;
+  animation: introTrail 460ms ease-out both;
+}
+@keyframes introTrail {
+  0% { transform: rotate(45deg) scale(1); opacity: 0.55; }
+  100% { transform: rotate(45deg) scale(0.3); opacity: 0; }
+}
+/* Frame being dragged out, then held as the selection outline. */
+.intro-frame {
+  position: fixed;
+  border: 1px dashed var(--ink-secondary);
+  background-color: var(--bg-panel);
+  opacity: 0.35;
+  pointer-events: none;
+}
+.intro-frame-selected {
+  background-color: transparent;
+  opacity: 1;
+  border-style: solid;
+  border-color: var(--trim-fg);
+  transition: opacity 300ms ease-out;
+}
+.intro-frame-out {
+  opacity: 0;
+}
+.intro-handle {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  background-color: var(--bg-panel);
+  border: 1px solid var(--ink-primary);
+}
+.intro-handle-tl { left: -4px; top: -4px; }
+.intro-handle-tr { right: -4px; top: -4px; }
+.intro-handle-bl { left: -4px; bottom: -4px; }
+.intro-handle-br { right: -4px; bottom: -4px; }
+.intro-frame-dim {
+  position: absolute;
+  right: -2px;
+  bottom: -22px;
+  padding: 1px 5px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  background-color: var(--sel-bg);
+  color: var(--sel-ink);
+}
+/* Alignment guides flashing on release. */
+.intro-guide {
+  position: fixed;
+  background-color: var(--ink-secondary);
+  pointer-events: none;
+  animation: introGuide 420ms ease-out both;
+}
+.intro-guide-v { top: 0; bottom: 0; width: 1px; }
+.intro-guide-h { left: 0; right: 0; height: 1px; }
+@keyframes introGuide {
+  0% { opacity: 0; }
+  25% { opacity: 0.65; }
+  100% { opacity: 0; }
+}
+/* Border drawing itself in, clockwise from the top-left corner. */
+.intro-border-draw {
+  position: fixed;
+  pointer-events: none;
+  overflow: hidden;
+}
+.intro-edge {
+  position: absolute;
+  background-color: var(--ink-primary);
+}
+.intro-edge-t { left: 0; top: 0; height: 1.5px; width: 100%; transform-origin: left; animation: introEdgeX 240ms ease-out both; }
+.intro-edge-r { right: 0; top: 0; width: 1.5px; height: 100%; transform-origin: top; animation: introEdgeY 240ms ease-out 90ms both; }
+.intro-edge-b { left: 0; bottom: 0; height: 1.5px; width: 100%; transform-origin: right; animation: introEdgeX 240ms ease-out 180ms both; }
+.intro-edge-l { left: 0; top: 0; width: 1.5px; height: 100%; transform-origin: bottom; animation: introEdgeY 240ms ease-out 270ms both; }
+@keyframes introEdgeX {
+  from { transform: scaleX(0); opacity: 0.9; }
+  to { transform: scaleX(1); opacity: 0; }
+}
+@keyframes introEdgeY {
+  from { transform: scaleY(0); opacity: 0.9; }
+  to { transform: scaleY(1); opacity: 0; }
+}
+.intro-scanline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(to right, transparent, var(--ink-secondary), transparent);
+  animation: introScanline 520ms ease-out both;
+}
+@keyframes introScanline {
+  0% { transform: translateY(0); opacity: 0; }
+  15% { opacity: 0.8; }
+  100% { transform: translateY(60vh); opacity: 0; }
 }
 .intro-loading {
   position: fixed;
@@ -375,7 +495,8 @@ body {
   background-color: var(--sel-bg);
   color: var(--sel-ink);
 }
-/* Donut segments cascade in after the RING cursor clicks. */
+/* Donut segments sweep in while the RING cursor traces the arc;
+   leader lines extend, then their labels pop. */
 [data-intro="donut"].intro-ring-cascade .intro-seg {
   animation: introSeg 520ms ease-out both;
   animation-delay: var(--intro-delay, 0ms);
@@ -383,4 +504,93 @@ body {
 @keyframes introSeg {
   from { opacity: 0; }
   to { opacity: 1; }
+}
+[data-intro="donut"].intro-leaders .intro-lead {
+  animation: introLead 480ms ease-out both;
+  animation-delay: var(--intro-delay, 0ms);
+}
+[data-intro="donut"].intro-leaders .intro-lead polyline {
+  stroke-dasharray: 320;
+  animation: introLeadLine 480ms ease-out both;
+  animation-delay: var(--intro-delay, 0ms);
+}
+@keyframes introLead {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes introLeadLine {
+  from { stroke-dashoffset: 320; }
+  to { stroke-dashoffset: 0; }
+}
+/* Rows placed one by one (INDEX categories, ARCHIVE day groups). */
+[data-intro-rows].intro-on > * {
+  animation: introRowIn 380ms ease-out both;
+  animation-delay: var(--row-delay, 0ms);
+}
+[data-intro-rows].intro-on > *:nth-child(1) { --row-delay: 0ms; }
+[data-intro-rows].intro-on > *:nth-child(2) { --row-delay: 55ms; }
+[data-intro-rows].intro-on > *:nth-child(3) { --row-delay: 110ms; }
+[data-intro-rows].intro-on > *:nth-child(4) { --row-delay: 165ms; }
+[data-intro-rows].intro-on > *:nth-child(5) { --row-delay: 220ms; }
+[data-intro-rows].intro-on > *:nth-child(6) { --row-delay: 275ms; }
+[data-intro-rows].intro-on > *:nth-child(7) { --row-delay: 330ms; }
+[data-intro-rows].intro-on > *:nth-child(8) { --row-delay: 385ms; }
+[data-intro-rows].intro-on > *:nth-child(9) { --row-delay: 440ms; }
+[data-intro-rows].intro-on > *:nth-child(n + 10) { --row-delay: 495ms; }
+@keyframes introRowIn {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+/* INDEX mini-bars grow with their row; percent pops after. */
+[data-intro-rows].intro-on .intro-bar {
+  transform-origin: left;
+  animation: introBarGrow 520ms ease-out both;
+  animation-delay: calc(var(--row-delay, 0ms) + 90ms);
+}
+@keyframes introBarGrow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+[data-intro-rows].intro-on [data-intro-pct] {
+  animation: introRowIn 320ms ease-out both;
+  animation-delay: calc(var(--row-delay, 0ms) + 200ms);
+}
+/* Budget gauge lighting cell by cell. */
+[data-intro-gauge].intro-on > * {
+  animation: introCellIn 300ms ease-out both;
+}
+[data-intro-gauge].intro-on > *:nth-child(1) { animation-delay: 0ms; }
+[data-intro-gauge].intro-on > *:nth-child(2) { animation-delay: 35ms; }
+[data-intro-gauge].intro-on > *:nth-child(3) { animation-delay: 70ms; }
+[data-intro-gauge].intro-on > *:nth-child(4) { animation-delay: 105ms; }
+[data-intro-gauge].intro-on > *:nth-child(5) { animation-delay: 140ms; }
+[data-intro-gauge].intro-on > *:nth-child(6) { animation-delay: 175ms; }
+[data-intro-gauge].intro-on > *:nth-child(7) { animation-delay: 210ms; }
+[data-intro-gauge].intro-on > *:nth-child(8) { animation-delay: 245ms; }
+[data-intro-gauge].intro-on > *:nth-child(9) { animation-delay: 280ms; }
+[data-intro-gauge].intro-on > *:nth-child(10) { animation-delay: 315ms; }
+[data-intro-gauge].intro-on > *:nth-child(11) { animation-delay: 350ms; }
+[data-intro-gauge].intro-on > *:nth-child(12) { animation-delay: 385ms; }
+[data-intro-gauge].intro-on > *:nth-child(13) { animation-delay: 420ms; }
+[data-intro-gauge].intro-on > *:nth-child(14) { animation-delay: 455ms; }
+[data-intro-gauge].intro-on > *:nth-child(15) { animation-delay: 490ms; }
+[data-intro-gauge].intro-on > *:nth-child(n + 16) { animation-delay: 525ms; }
+@keyframes introCellIn {
+  from { opacity: 0; transform: scaleY(0.2); }
+  to { opacity: 1; transform: scaleY(1); }
+}
+/* Rail tabs / header controls switching on in turn. */
+[data-intro-pop-children].intro-on > * {
+  animation: introPopIn 320ms ease-out both;
+}
+[data-intro-pop-children].intro-on > *:nth-child(2) { animation-delay: 70ms; }
+[data-intro-pop-children].intro-on > *:nth-child(3) { animation-delay: 140ms; }
+[data-intro-pop-children].intro-on > *:nth-child(4) { animation-delay: 210ms; }
+[data-intro-pop-children].intro-on > *:nth-child(n + 5) { animation-delay: 280ms; }
+[data-intro-pop].intro-on {
+  animation: introPopIn 320ms ease-out both;
+}
+@keyframes introPopIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
 }

@@ -343,8 +343,8 @@ export default function Overview({
         {/* Hero Card (6 cols) */}
         <div data-intro="sec1" className="relative yorha-panel p-6 lg:col-span-6">
           <CornerMarks />
-          <div className="flex items-center justify-between gap-2">
-            <span data-intro-anchor="sec1" className="block text-[10px] font-ledger font-bold uppercase tracking-widest">
+          <div data-intro-step="1" className="flex items-center justify-between gap-2">
+            <span data-intro-anchor="sec1" data-intro-decode className="block text-[10px] font-ledger font-bold uppercase tracking-widest">
               SEC.01 // {monthLabel(month)} TOTAL OUTFLOW
             </span>
             <span className="border px-2 py-0.5 text-[10px] font-ledger font-semibold">
@@ -352,8 +352,8 @@ export default function Overview({
             </span>
           </div>
 
-          <div className="my-6">
-            <div className="text-5xl font-extrabold font-ledger tracking-tighter">
+          <div data-intro-step="2" className="my-6">
+            <div data-intro-count className="text-5xl font-extrabold font-ledger tracking-tighter">
               ${animatedTotalOutflow.toLocaleString(undefined, {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2,
@@ -361,7 +361,7 @@ export default function Overview({
             </div>
           </div>
 
-          <div className="border-t pt-4 flex flex-wrap items-center gap-4 text-xs font-ledger">
+          <div data-intro-step="3" data-intro-pop className="border-t pt-4 flex flex-wrap items-center gap-4 text-xs font-ledger">
             <span style={{ borderColor: 'var(--border-main)' }}>
               ENTRIES: {animatedEntriesCount}
             </span>
@@ -373,15 +373,15 @@ export default function Overview({
         {/* Budget Block Gauge Card (3 cols) */}
         <div data-intro="sec2" className="relative yorha-panel p-6 lg:col-span-3">
           <CornerMarks />
-          <div className="flex items-center justify-between">
-            <span data-intro-anchor="sec2" className="block text-[10px] font-ledger font-bold uppercase tracking-widest">
+          <div data-intro-step="1" className="flex items-center justify-between">
+            <span data-intro-anchor="sec2" data-intro-decode className="block text-[10px] font-ledger font-bold uppercase tracking-widest">
               SEC.02 // BUDGET
             </span>
-            <span className="text-xs font-ledger font-bold">67.6%</span>
+            <span data-intro-count className="text-xs font-ledger font-bold">67.6%</span>
           </div>
 
-          <div className="my-6">
-            <div className="text-3xl font-extrabold font-ledger">
+          <div data-intro-step="2" className="my-6">
+            <div data-intro-count className="text-3xl font-extrabold font-ledger">
               ${animatedMonthFixedTotal.toLocaleString()}
             </div>
             <p className="mt-2 text-xs" style={{ color: 'var(--ink-secondary)' }}>
@@ -389,7 +389,7 @@ export default function Overview({
             </p>
           </div>
 
-          <div className="grid grid-cols-16 gap-1 mt-6" aria-label="預算刻度">
+          <div data-intro-step="3" data-intro-gauge className="grid grid-cols-16 gap-1 mt-6" aria-label="預算刻度">
             {Array.from({ length: 16 }).map((_, idx) => (
               <span
                 key={idx}
@@ -407,12 +407,12 @@ export default function Overview({
         {/* Daily Limit Card (3 cols) */}
         <div data-intro="sec3" className="relative yorha-panel p-6 lg:col-span-3">
           <CornerMarks />
-          <span data-intro-anchor="sec3" className="block text-[10px] font-ledger font-bold uppercase tracking-widest mb-4">
+          <span data-intro-anchor="sec3" data-intro-step="1" data-intro-decode className="block text-[10px] font-ledger font-bold uppercase tracking-widest mb-4">
             SEC.03 // DAILY LIMIT
           </span>
 
-          <div className="my-4">
-            <div className="text-3xl font-extrabold font-ledger">
+          <div data-intro-step="2" className="my-4">
+            <div data-intro-count className="text-3xl font-extrabold font-ledger">
               ${animatedDailyAvailable.toLocaleString(undefined, {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2,
@@ -427,6 +427,8 @@ export default function Overview({
           </div>
 
           <div
+            data-intro-step="3"
+            data-intro-pop
             className="border px-3 py-2 text-xs font-ledger"
             style={{
               borderColor:
@@ -444,7 +446,7 @@ export default function Overview({
         </div>
       </section>
 
-      <div className="yorha-trim" aria-hidden="true" />
+      <div data-intro-trim="donut" className="yorha-trim" aria-hidden="true" />
 
       {/* ================= Chapter 02: Category Proportion ================= */}
       {showAnalytics && (
@@ -452,7 +454,7 @@ export default function Overview({
           {/* Left: Donut Chart */}
           <div data-intro="donut" className="relative lg:col-span-6 flex flex-col items-center justify-center min-h-[420px]">
             <CornerMarks />
-            <div className="relative w-full max-w-[440px]">
+            <div data-intro-step="1" data-intro-effect="donut" className="relative w-full max-w-[440px]">
               <svg className="w-full h-auto" viewBox="0 0 400 280" role="img" aria-label="分類佔比">
                 {/* Outer tick ring */}
                 {Array.from({ length: 60 }).map((_, t) => {
@@ -541,7 +543,7 @@ export default function Overview({
                     )
                   })}
                 {/* Leader lines + category labels */}
-                {donutCallouts.map(({ cat, side, nodeX, nodeY, elbowX, labelY }) => {
+                {donutCallouts.map(({ cat, side, nodeX, nodeY, elbowX, labelY }, leadIdx) => {
                   const dimmed = !isAllSelected && selectedCategory !== cat.name
                   const active = !isAllSelected && selectedCategory === cat.name
                   const labelX = DONUT.cx + side * 122
@@ -549,8 +551,9 @@ export default function Overview({
                   return (
                     <g
                       key={`lead-${cat.name}`}
+                      className="intro-lead"
                       opacity={dimmed ? 0.3 : 1}
-                      style={{ cursor: 'pointer', transition: 'opacity 200ms ease' }}
+                      style={{ cursor: 'pointer', transition: 'opacity 200ms ease', ['--intro-delay' as string]: `${leadIdx * 80 + 240}ms` } as React.CSSProperties}
                       onClick={() =>
                         setSelectedCategory(selectedCategory === cat.name ? '全部' : cat.name)
                       }
@@ -584,6 +587,7 @@ export default function Overview({
                 })}
                 {/* Centre label */}
                 <text
+                  data-intro-count
                   x={DONUT.cx}
                   y={DONUT.cy - 4}
                   textAnchor="middle"
@@ -623,9 +627,9 @@ export default function Overview({
           {/* Right: Category List */}
           <div data-intro="index" className="relative lg:col-span-6 flex flex-col min-h-[420px]">
             <CornerMarks />
-            <div className="flex items-center justify-between border-b pb-4 mb-6" style={{ borderColor: 'var(--border-subtle)' }}>
+            <div data-intro-step="1" className="flex items-center justify-between border-b pb-4 mb-6" style={{ borderColor: 'var(--border-subtle)' }}>
               <div>
-                <span data-intro-anchor="index" className="block text-[10px] font-ledger font-bold uppercase tracking-widest">
+                <span data-intro-anchor="index" data-intro-decode className="block text-[10px] font-ledger font-bold uppercase tracking-widest">
                   INDEX // CATEGORIES
                 </span>
                 <h2 className="font-editorial text-lg font-bold">消費分類佔比</h2>
@@ -635,7 +639,7 @@ export default function Overview({
               </span>
             </div>
 
-            <div className="space-y-2">
+            <div data-intro-step="2" data-intro-rows className="space-y-2">
               {chartCategories.map((cat) => (
                 <div className="relative border p-3 transition group" key={cat.name}>
                   <CornerMarks className="absolute inset-0 pointer-events-none" />
@@ -665,7 +669,7 @@ export default function Overview({
                         style={{ backgroundColor: 'var(--bg-subtle)' }}
                       >
                         <div
-                          className="h-full"
+                          className="intro-bar h-full"
                           style={{
                             width: `${cat.percent}%`,
                             backgroundColor: catColorMap[chartCategories.indexOf(cat) % catColorMap.length],
@@ -673,7 +677,7 @@ export default function Overview({
                           }}
                         />
                       </div>
-                      <span className="text-[10px] font-ledger font-bold" style={{ color: 'var(--ink-secondary)' }}>
+                      <span data-intro-pct className="text-[10px] font-ledger font-bold" style={{ color: 'var(--ink-secondary)' }}>
                         {cat.percent}%
                       </span>
                     </div>
@@ -688,15 +692,15 @@ export default function Overview({
           </section>
       )}
 
-      {showAnalytics && showRecords && <div className="yorha-trim" aria-hidden="true" />}
+      {showAnalytics && showRecords && <div data-intro-trim="archive" className="yorha-trim" aria-hidden="true" />}
 
       {/* ================= Chapter 03: Transaction Archive ================= */}
       {showRecords && (
         <section data-intro="archive" className="relative yorha-panel p-6">
           <CornerMarks />
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b pb-3" style={{ borderColor: 'var(--border-subtle)' }}>
+          <div data-intro-step="1" className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b pb-3" style={{ borderColor: 'var(--border-subtle)' }}>
             <div>
-              <span data-intro-anchor="archive" className="block text-[10px] font-ledger font-bold uppercase tracking-widest">
+              <span data-intro-anchor="archive" data-intro-decode className="block text-[10px] font-ledger font-bold uppercase tracking-widest">
                 ARCHIVE // {selectedCategory.toUpperCase()}
               </span>
               <h2 className="font-editorial text-lg font-bold">交易明細紀錄</h2>
@@ -725,7 +729,7 @@ export default function Overview({
             </div>
           </div>
 
-          <div className="space-y-4">
+          <div data-intro-step="2" data-intro-rows className="space-y-4">
             {dailyGroups.map((group) => (
               <div
                 key={group.date}

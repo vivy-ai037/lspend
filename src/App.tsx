@@ -60,6 +60,8 @@ export default function App() {
             {/* Brand mark */}
             <div
               data-intro-anchor="rail"
+              data-intro-step="1"
+              data-intro-pop
               className="grid h-10 w-10 place-items-center border text-base font-black font-ledger"
               style={{
                 backgroundColor: 'var(--sel-bg)',
@@ -69,7 +71,7 @@ export default function App() {
             >
               S
             </div>
-            <nav className="flex flex-col gap-1">
+            <nav data-intro-step="2" data-intro-pop-children className="flex flex-col gap-1">
               {[
                 { id: 'all', code: '01', label: 'ALL' },
                 { id: 'analytics', code: '02', label: 'ANALYTICS' },
@@ -96,7 +98,7 @@ export default function App() {
             </nav>
           </div>
 
-          <div className="flex flex-col gap-2">
+          <div data-intro-step="3" data-intro-pop-children className="flex flex-col gap-2">
             <button
               type="button"
               onClick={() => setIsAddOpen(true)}
@@ -140,12 +142,12 @@ export default function App() {
         >
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 sm:px-6 lg:px-8">
             <div className="flex items-center gap-3">
-              <span data-intro-anchor="status">SYS // </span>
+              <span data-intro-anchor="status" data-intro-step="1" data-intro-decode>SYS // </span>
               <strong style={{ color: 'var(--ink-secondary)' }}>NORMAL</strong>
               <span className="hidden sm:inline">POD-042 // SYNCED</span>
               <span>MODE // {theme === 'dark' ? 'DARK_GREYSCALE' : 'LIGHT_PAPER'}</span>
             </div>
-            <div className="font-ledger">
+            <div data-intro-step="2" data-intro-pop className="font-ledger">
               CYCLE: <span style={{ color: 'var(--ink-secondary)' }}>{monthLabel(month)}</span>
             </div>
           </div>
@@ -162,7 +164,7 @@ export default function App() {
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 sm:px-6 lg:px-8">
             <div className="flex items-center gap-4">
               <div className="flex flex-col gap-1">
-                <span data-intro-anchor="header" className="block text-lg font-extrabold tracking-tight font-ledger leading-none">
+                <span data-intro-anchor="header" data-intro-step="1" data-intro-decode className="block text-lg font-extrabold tracking-tight font-ledger leading-none">
                   L.S.P.E.N.D
                 </span>
                 <span className="mt-[2px] block text-[10px] font-ledger tracking-widest uppercase" style={{ color: 'var(--ink-muted)' }}>
@@ -171,7 +173,7 @@ export default function App() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div data-intro-step="2" data-intro-pop-children className="flex flex-wrap items-center gap-2">
               <button type="button" onClick={replayIntro} className="border px-3 py-1.5 text-[11px] font-ledger font-bold tracking-wider yorha-invert-hover" style={{ borderColor: 'var(--border-main)', backgroundColor: 'var(--sel-bg)', color: 'var(--sel-ink)' }} aria-label="重播載入動畫">
                 ◇ REPLAY INTRO
               </button>
