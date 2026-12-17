@@ -649,31 +649,29 @@ export default function Overview({
 
             <div data-intro-step="2" data-intro-rows className="space-y-2">
               {chartCategories.map((cat) => (
-                <div data-intro-piece={cat.code} data-intro-kind="row" className="relative border p-3 transition group" key={cat.name}>
+                <div data-intro-piece={cat.code} data-intro-kind="row" className="relative flex min-h-[52px] items-center border px-3 py-2 transition group" key={cat.name}>
                   <CornerMarks className="absolute inset-0 pointer-events-none" />
                   <button
                     type="button"
                     onClick={() => setSelectedCategory(cat.name)}
-                    className="border-0 bg-transparent p-0 w-full flex items-center justify-between gap-4"
+                    className="border-0 bg-transparent p-0 w-full grid grid-cols-[52px_minmax(0,1fr)_108px_78px] sm:grid-cols-[64px_minmax(0,1fr)_148px_100px] items-center gap-3 text-left"
                     style={{
                       borderColor: 'var(--border-main)',
                       backgroundColor: selectedCategory === cat.name ? 'var(--bg-hover)' : 'transparent',
                     }}
                   >
-                    <div className="flex items-center gap-3">
-                      <span
+                    <span
                         className="text-[10px] font-ledger font-bold"
                         style={{ color: catColorMap[chartCategories.indexOf(cat) % catColorMap.length] }}
                       >
                         {cat.code}
                       </span>
-                      <span className="text-sm font-ledger" style={{ color: 'var(--ink-primary)' }}>
-                        {cat.name}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2 w-32">
+                    <span className="truncate text-sm font-ledger" style={{ color: 'var(--ink-primary)' }}>
+                      {cat.name}
+                    </span>
+                    <div className="flex items-center gap-2">
                       <div
-                        className="h-1 w-20 rounded overflow-hidden"
+                        className="h-1 w-14 shrink-0 overflow-hidden sm:w-24"
                         style={{ backgroundColor: 'var(--bg-subtle)' }}
                       >
                         <div
@@ -685,11 +683,11 @@ export default function Overview({
                           }}
                         />
                       </div>
-                      <span data-intro-pct className="text-[10px] font-ledger font-bold" style={{ color: 'var(--ink-secondary)' }}>
+                      <span data-intro-pct className="w-10 shrink-0 text-right text-[10px] font-ledger font-bold tabular-nums" style={{ color: 'var(--ink-secondary)' }}>
                         {cat.percent}%
                       </span>
                     </div>
-                    <span className="text-[10px] font-ledger font-bold" style={{ color: 'var(--ink-muted)' }}>
+                    <span className="text-right text-[10px] font-ledger font-bold tabular-nums" style={{ color: 'var(--ink-muted)' }}>
                       ${cat.amount.toLocaleString()}
                     </span>
                   </button>
@@ -777,20 +775,18 @@ export default function Overview({
                       key={item.id}
                       data-intro-piece={item.code}
                       data-intro-kind="row"
-                      className="flex items-center justify-between px-4 py-3 transition"
+                      className="grid grid-cols-[76px_minmax(0,1fr)_92px] items-center gap-3 px-4 py-3 transition"
                     >
-                      <div className="flex items-center gap-3">
-                        <span className="border px-2 py-1 text-[10px] font-ledger font-bold" style={{ borderColor: 'var(--border-main)' }}>
-                          {item.code}
-                        </span>
-                        <div>
-                          <div className="text-sm font-semibold">{item.title}</div>
-                          <div className="text-xs font-ledger" style={{ color: 'var(--ink-muted)' }}>
-                            {item.category}
-                          </div>
+                      <span className="justify-self-start border px-2 py-1 text-[10px] font-ledger font-bold" style={{ borderColor: 'var(--border-main)' }}>
+                        {item.code}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="truncate text-sm font-semibold">{item.title}</div>
+                        <div className="text-xs font-ledger" style={{ color: 'var(--ink-muted)' }}>
+                          {item.category}
                         </div>
                       </div>
-                      <div className="text-sm font-extrabold font-ledger" style={{ color: 'var(--ink-danger)' }}>
+                      <div className="text-right text-sm font-extrabold font-ledger tabular-nums" style={{ color: 'var(--ink-danger)' }}>
                         -${item.amount}
                       </div>
                     </div>
