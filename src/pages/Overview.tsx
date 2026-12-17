@@ -226,19 +226,57 @@ export default function Overview({
   const selectedCatPct = isAllSelected ? 100 : (selectedCatData?.percent ?? 0)
   const selectedCatName = isAllSelected ? '全部' : (selectedCatData?.name ?? '全部')
   const selectedCatAmount = isAllSelected ? totalOutflow : (selectedCatData?.amount ?? 0)
+  // White/grey category scale (theme-aware vars in index.css)
   const catColorMap = [
-    '#7c83a8',
-    '#8da9a4',
-    '#6d9a98',
-    '#c9a88a',
-    '#a892b8',
-    '#8fc3b3',
-    '#d9b36f',
-    '#b07aa1',
-    '#e0a458',
+    'var(--cat-1)',
+    'var(--cat-2)',
+    'var(--cat-3)',
+    'var(--cat-4)',
+    'var(--cat-5)',
+    'var(--cat-6)',
+    'var(--cat-7)',
+    'var(--cat-8)',
+    'var(--cat-9)',
   ];
   const selectedCatIndex = isAllSelected ? 0 : chartCategories.findIndex((c) => c.name === selectedCategory)
-  const selectedCatColor = selectedCatIndex >= 0 ? catColorMap[selectedCatIndex % catColorMap.length] : '--accent-slate'
+  const selectedCatColor = selectedCatIndex >= 0 ? catColorMap[selectedCatIndex % catColorMap.length] : 'var(--cat-1)'
+
+  // Donut geometry (viewBox 400x280): thick flat-ended ring, leader-line callouts
+  const DONUT = { cx: 200, cy: 140, r: 76, stroke: 30 }
+  const donutCallouts = (() => {
+    const items = chartCategories
+      .filter((cat) => cat.percent > 0)
+      .map((cat, i) => {
+        const midDeg = -90 + (cat.cumStart + cat.percent / 2) * 3.6
+        const rad = (midDeg * Math.PI) / 180
+        const side = Math.cos(rad) >= 0 ? 1 : -1
+        const nodeR = DONUT.r + DONUT.stroke / 2 + 3
+        const elbowR = nodeR + 18
+        return {
+          cat,
+          i,
+          side,
+          nodeX: DONUT.cx + nodeR * Math.cos(rad),
+          nodeY: DONUT.cy + nodeR * Math.sin(rad),
+          elbowX: DONUT.cx + elbowR * Math.cos(rad),
+          labelY: DONUT.cy + elbowR * Math.sin(rad),
+        }
+      })
+    // De-overlap labels per side (min 17 units apart, clamped to frame)
+    for (const side of [1, -1]) {
+      const col = items.filter((d) => d.side === side).sort((a, b) => a.labelY - b.labelY)
+      for (let k = 1; k < col.length; k++) {
+        col[k].labelY = Math.max(col[k].labelY, col[k - 1].labelY + 17)
+      }
+      for (let k = col.length - 1; k >= 0; k--) {
+        const maxY = 268 - (col.length - 1 - k) * 17
+        col[k].labelY = Math.min(col[k].labelY, maxY)
+        if (k > 0) col[k - 1].labelY = Math.min(col[k - 1].labelY, col[k].labelY - 17)
+      }
+      col.forEach((d) => { d.labelY = Math.max(14, Math.min(268, d.labelY)) })
+    }
+    return items
+  })()
 
   const dailySeries = useMemo(
     () =>
@@ -414,66 +452,170 @@ export default function Overview({
           {/* Left: Donut Chart */}
           <div className="relative lg:col-span-6 flex flex-col items-center justify-center min-h-[420px]">
             <CornerMarks />
-            <div className="relative w-64 h-64 flex items-center justify-center">
-              <svg
-                className="w-full h-full"
-                viewBox="0 0 100 100"
-                style={{ transform: 'rotate(-90deg)' }}
-              >
+            <div className="relative w-full max-w-[440px]">
+              <svg className="w-full h-auto" viewBox="0 0 400 280" role="img" aria-label="分類佔比">
+                {/* Outer tick ring */}
+                {Array.from({ length: 60 }).map((_, t) => {
+                  const rad = ((t * 6 - 90) * Math.PI) / 180
+                  const long = t % 5 === 0
+                  const r1 = DONUT.r + DONUT.stroke / 2 + 8
+                  const r2 = r1 + (long ? 7 : 4)
+                  return (
+                    <line
+                      key={t}
+                      x1={DONUT.cx + r1 * Math.cos(rad)}
+                      y1={DONUT.cy + r1 * Math.sin(rad)}
+                      x2={DONUT.cx + r2 * Math.cos(rad)}
+                      y2={DONUT.cy + r2 * Math.sin(rad)}
+                      stroke="var(--trim-fg)"
+                      strokeWidth={long ? 1.2 : 0.7}
+                      opacity={long ? 0.9 : 0.55}
+                    />
+                  )
+                })}
                 {/* Background ring */}
                 <circle
-                  cx="50"
-                  cy="50"
-                  r="40"
+                  cx={DONUT.cx}
+                  cy={DONUT.cy}
+                  r={DONUT.r}
                   stroke="var(--border-subtle)"
-                  strokeWidth="12"
+                  strokeWidth={DONUT.stroke}
                   fill="transparent"
-                  strokeLinecap="round"
                 />
-                {/* Multi-segment donut arcs */}
+                {/* Multi-segment donut arcs: flat ends, small gaps */}
                 {chartCategories.map((cat, i) => {
-                  const catColor = catColorMap[i % catColorMap.length]
-                  return cat.percent > 0 ? (
+                  if (cat.percent <= 0) return null
+                  const dimmed = !isAllSelected && selectedCategory !== cat.name
+                  return (
                     <circle
                       key={cat.name}
-                      cx="50"
-                      cy="50"
-                      r="40"
-                      stroke={catColor}
-                      strokeWidth="12"
+                      cx={DONUT.cx}
+                      cy={DONUT.cy}
+                      r={DONUT.r}
+                      stroke={catColorMap[i % catColorMap.length]}
+                      strokeWidth={DONUT.stroke}
                       fill="transparent"
-                      strokeLinecap="round"
-                      strokeDasharray={`${cat.percent}, 100`}
-                      strokeDashoffset={-cat.cumStart * 3.6}
-                    />
-                  ) : null
+                      strokeLinecap="butt"
+                      pathLength={100}
+                      strokeDasharray={`${Math.max(cat.percent - 1.2, 0.4)} ${100 - Math.max(cat.percent - 1.2, 0.4)}`}
+                      strokeDashoffset={25 - cat.cumStart - 0.6}
+                      opacity={dimmed ? 0.22 : 1}
+                      style={{ cursor: 'pointer', transition: 'opacity 200ms ease' }}
+                      onClick={() =>
+                        setSelectedCategory(selectedCategory === cat.name ? '全部' : cat.name)
+                      }
+                    >
+                      <title>{`${cat.name} ${cat.percent}%`}</title>
+                    </circle>
+                  )
                 })}
-                {/* Inner label */}
-                <foreignObject
-                  x="15"
-                  y="40"
-                  width="70"
-                  height="20"
+                {/* Dashed hairline inner ring */}
+                <circle
+                  cx={DONUT.cx}
+                  cy={DONUT.cy}
+                  r={DONUT.r - DONUT.stroke / 2 - 5}
+                  stroke="var(--trim-fg)"
+                  strokeWidth="0.8"
+                  strokeDasharray="2 3"
+                  fill="transparent"
+                  opacity="0.7"
+                />
+                {/* Diamond markers at segment boundaries */}
+                {chartCategories
+                  .filter((cat) => cat.percent > 0)
+                  .map((cat) => {
+                    const rad = ((-90 + cat.cumStart * 3.6) * Math.PI) / 180
+                    const rB = DONUT.r + DONUT.stroke / 2 + 3
+                    const x = DONUT.cx + rB * Math.cos(rad)
+                    const y = DONUT.cy + rB * Math.sin(rad)
+                    const d = 4
+                    return (
+                      <polygon
+                        key={`b-${cat.name}`}
+                        points={`${x},${y - d} ${x + d},${y} ${x},${y + d} ${x - d},${y}`}
+                        fill="var(--bg-panel)"
+                        stroke="var(--trim-fg)"
+                        strokeWidth="0.9"
+                      />
+                    )
+                  })}
+                {/* Leader lines + category labels */}
+                {donutCallouts.map(({ cat, side, nodeX, nodeY, elbowX, labelY }) => {
+                  const dimmed = !isAllSelected && selectedCategory !== cat.name
+                  const active = !isAllSelected && selectedCategory === cat.name
+                  const labelX = DONUT.cx + side * 122
+                  const d = 3.2
+                  return (
+                    <g
+                      key={`lead-${cat.name}`}
+                      opacity={dimmed ? 0.3 : 1}
+                      style={{ cursor: 'pointer', transition: 'opacity 200ms ease' }}
+                      onClick={() =>
+                        setSelectedCategory(selectedCategory === cat.name ? '全部' : cat.name)
+                      }
+                    >
+                      <polyline
+                        points={`${nodeX},${nodeY} ${elbowX},${labelY} ${labelX - side * 4},${labelY}`}
+                        fill="none"
+                        stroke={active ? 'var(--ink-primary)' : 'var(--trim-fg)'}
+                        strokeWidth={active ? 1.3 : 0.9}
+                      />
+                      <polygon
+                        points={`${nodeX},${nodeY - d} ${nodeX + d},${nodeY} ${nodeX},${nodeY + d} ${nodeX - d},${nodeY}`}
+                        fill={active ? 'var(--ink-primary)' : 'var(--bg-panel)'}
+                        stroke="var(--trim-fg)"
+                        strokeWidth="0.9"
+                      />
+                      <text
+                        x={labelX}
+                        y={labelY}
+                        textAnchor={side > 0 ? 'start' : 'end'}
+                        dominantBaseline="middle"
+                        fontSize="11"
+                        fontFamily="var(--font-mono)"
+                        fontWeight={active ? 700 : 500}
+                        fill={active ? 'var(--ink-primary)' : 'var(--ink-secondary)'}
+                      >
+                        {`${cat.name} ${cat.percent}%`}
+                      </text>
+                    </g>
+                  )
+                })}
+                {/* Centre label */}
+                <text
+                  x={DONUT.cx}
+                  y={DONUT.cy - 4}
+                  textAnchor="middle"
+                  fontSize="34"
+                  fontWeight="800"
+                  fontFamily="var(--font-mono)"
+                  fill="var(--ink-primary)"
                 >
-                  <div
-                    xmlns="http://www.w3.org/1999/xhtml"
-                    className="text-center leading-none"
-                    style={{ width: '70px' }}
-                  >
-                    <div className="text-3xl font-extrabold font-ledger" style={{ color: 'var(--ink-primary)' }}>
-                      100%
-                    </div>
-                  </div>
-                </foreignObject>
+                  {`${selectedCatPct}%`}
+                </text>
+                <text
+                  x={DONUT.cx}
+                  y={DONUT.cy + 18}
+                  textAnchor="middle"
+                  fontSize="10"
+                  fontWeight="700"
+                  letterSpacing="1.5"
+                  fontFamily="var(--font-mono)"
+                  fill="var(--ink-secondary)"
+                >
+                  {isAllSelected ? 'ALL CATEGORIES' : selectedCatName}
+                </text>
+                <text
+                  x={DONUT.cx}
+                  y={DONUT.cy + 33}
+                  textAnchor="middle"
+                  fontSize="10"
+                  fontFamily="var(--font-mono)"
+                  fill="var(--ink-muted)"
+                >
+                  {`$${selectedCatAmount.toLocaleString()}`}
+                </text>
               </svg>
-              <div className="mt-5 text-center">
-                <div className="text-[11px] font-ledger font-bold" style={{ color: 'var(--ink-secondary)' }}>
-                  ALL CATEGORIES
-                </div>
-                <div className="text-[9px] font-ledger text-[#596168]">
-                  ${totalOutflow.toLocaleString()}
-                </div>
-              </div>
             </div>
           </div>
 

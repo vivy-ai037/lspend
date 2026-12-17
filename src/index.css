@@ -27,16 +27,16 @@
   --trim-fg: #586066;
   --hatch-stroke: rgba(200, 205, 212, 0.2);
 
-  /* Minimalist accent palette */
-  --accent-slate: #7c83a8;
-  --accent-sage: #8da9a4;
-  --accent-teal: #6d9a98;
-  --accent-warm: #c9a88a;
-  --accent-mauve: #a892b8;
-  --accent-mint: #8fc3b3;
-  --accent-amber: #d9b36f;
-  --accent-plum: #b07aa1;
-  --accent-peach: #e0a458;
+  /* Category palette: white/grey scale (dark theme) */
+  --cat-1: #f0f1f3;
+  --cat-2: #b9bec5;
+  --cat-3: #e2e5e9;
+  --cat-4: #9299a2;
+  --cat-5: #cdd2d8;
+  --cat-6: #7d838b;
+  --cat-7: #d7dbe0;
+  --cat-8: #a6adb5;
+  --cat-9: #868d95;
 }
 
 /* Light Mode */
@@ -56,6 +56,17 @@
   --grid-dot: rgba(28, 30, 32, 0.06);
   --trim-fg: #6b7075;
   --hatch-stroke: rgba(28, 30, 32, 0.24);
+
+  /* Category palette: white/grey scale (light theme) */
+  --cat-1: #24272c;
+  --cat-2: #6d737b;
+  --cat-3: #3d4249;
+  --cat-4: #878e96;
+  --cat-5: #565d65;
+  --cat-6: #767c83;
+  --cat-7: #484e56;
+  --cat-8: #9aa1a9;
+  --cat-9: #62686f;
 }
 
 * {
