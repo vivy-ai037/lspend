@@ -341,10 +341,10 @@ export default function Overview({
       {/* ================= Chapter 01: KPI Bento Grid ================= */}
       <section className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-12">
         {/* Hero Card (6 cols) */}
-        <div className="relative yorha-panel p-6 lg:col-span-6">
+        <div data-intro="sec1" className="relative yorha-panel p-6 lg:col-span-6">
           <CornerMarks />
           <div className="flex items-center justify-between gap-2">
-            <span className="block text-[10px] font-ledger font-bold uppercase tracking-widest">
+            <span data-intro-anchor="sec1" className="block text-[10px] font-ledger font-bold uppercase tracking-widest">
               SEC.01 // {monthLabel(month)} TOTAL OUTFLOW
             </span>
             <span className="border px-2 py-0.5 text-[10px] font-ledger font-semibold">
@@ -371,10 +371,10 @@ export default function Overview({
         </div>
 
         {/* Budget Block Gauge Card (3 cols) */}
-        <div className="relative yorha-panel p-6 lg:col-span-3">
+        <div data-intro="sec2" className="relative yorha-panel p-6 lg:col-span-3">
           <CornerMarks />
           <div className="flex items-center justify-between">
-            <span className="block text-[10px] font-ledger font-bold uppercase tracking-widest">
+            <span data-intro-anchor="sec2" className="block text-[10px] font-ledger font-bold uppercase tracking-widest">
               SEC.02 // BUDGET
             </span>
             <span className="text-xs font-ledger font-bold">67.6%</span>
@@ -405,9 +405,9 @@ export default function Overview({
         </div>
 
         {/* Daily Limit Card (3 cols) */}
-        <div className="relative yorha-panel p-6 lg:col-span-3">
+        <div data-intro="sec3" className="relative yorha-panel p-6 lg:col-span-3">
           <CornerMarks />
-          <span className="block text-[10px] font-ledger font-bold uppercase tracking-widest mb-4">
+          <span data-intro-anchor="sec3" className="block text-[10px] font-ledger font-bold uppercase tracking-widest mb-4">
             SEC.03 // DAILY LIMIT
           </span>
 
@@ -450,7 +450,7 @@ export default function Overview({
       {showAnalytics && (
         <section className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           {/* Left: Donut Chart */}
-          <div className="relative lg:col-span-6 flex flex-col items-center justify-center min-h-[420px]">
+          <div data-intro="donut" className="relative lg:col-span-6 flex flex-col items-center justify-center min-h-[420px]">
             <CornerMarks />
             <div className="relative w-full max-w-[440px]">
               <svg className="w-full h-auto" viewBox="0 0 400 280" role="img" aria-label="分類佔比">
@@ -489,6 +489,7 @@ export default function Overview({
                   return (
                     <circle
                       key={cat.name}
+                      className="intro-seg"
                       cx={DONUT.cx}
                       cy={DONUT.cy}
                       r={DONUT.r}
@@ -500,7 +501,7 @@ export default function Overview({
                       strokeDasharray={`${Math.max(cat.percent - 1.2, 0.4)} ${100 - Math.max(cat.percent - 1.2, 0.4)}`}
                       strokeDashoffset={25 - cat.cumStart - 0.6}
                       opacity={dimmed ? 0.22 : 1}
-                      style={{ cursor: 'pointer', transition: 'opacity 200ms ease' }}
+                      style={{ cursor: 'pointer', transition: 'opacity 200ms ease', ['--intro-delay' as string]: `${i * 80}ms` } as React.CSSProperties}
                       onClick={() =>
                         setSelectedCategory(selectedCategory === cat.name ? '全部' : cat.name)
                       }
@@ -620,11 +621,11 @@ export default function Overview({
           </div>
 
           {/* Right: Category List */}
-          <div className="relative lg:col-span-6 flex flex-col min-h-[420px]">
+          <div data-intro="index" className="relative lg:col-span-6 flex flex-col min-h-[420px]">
             <CornerMarks />
             <div className="flex items-center justify-between border-b pb-4 mb-6" style={{ borderColor: 'var(--border-subtle)' }}>
               <div>
-                <span className="block text-[10px] font-ledger font-bold uppercase tracking-widest">
+                <span data-intro-anchor="index" className="block text-[10px] font-ledger font-bold uppercase tracking-widest">
                   INDEX // CATEGORIES
                 </span>
                 <h2 className="font-editorial text-lg font-bold">消費分類佔比</h2>
@@ -691,11 +692,11 @@ export default function Overview({
 
       {/* ================= Chapter 03: Transaction Archive ================= */}
       {showRecords && (
-        <section className="relative yorha-panel p-6">
+        <section data-intro="archive" className="relative yorha-panel p-6">
           <CornerMarks />
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b pb-3" style={{ borderColor: 'var(--border-subtle)' }}>
             <div>
-              <span className="block text-[10px] font-ledger font-bold uppercase tracking-widest">
+              <span data-intro-anchor="archive" className="block text-[10px] font-ledger font-bold uppercase tracking-widest">
                 ARCHIVE // {selectedCategory.toUpperCase()}
               </span>
               <h2 className="font-editorial text-lg font-bold">交易明細紀錄</h2>

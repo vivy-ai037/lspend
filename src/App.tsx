@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Overview from './pages/Overview'
+import CursorSwarmIntro from './components/CursorSwarmIntro'
 import { currentMonth, monthLabel, shiftMonth } from './format'
 
 export type ViewTab = 'all' | 'analytics' | 'records'
@@ -29,14 +30,25 @@ export default function App() {
     }
   }, [theme])
 
+  const [introRun, setIntroRun] = useState(0)
+  const [introActive, setIntroActive] = useState(
+    () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  )
+  const replayIntro = () => {
+    window.scrollTo({ top: 0 })
+    setIntroActive(true)
+    setIntroRun((r) => r + 1)
+  }
+
   const resetToCurrent = () => {
     setMonth(currentMonth())
   }
 
   return (
-    <div className="min-h-screen overflow-x-clip">
+    <div className={`min-h-screen overflow-x-clip${introActive ? ' intro-active' : ''}`}>
       {/* ================= Left Command Rail ================= */}
       <aside
+        data-intro="rail"
         className="fixed inset-y-0 left-0 z-40 w-20 border-r"
         style={{
           backgroundColor: 'var(--bg-panel-alt)',
@@ -47,6 +59,7 @@ export default function App() {
           <div className="flex flex-col items-center gap-4">
             {/* Brand mark */}
             <div
+              data-intro-anchor="rail"
               className="grid h-10 w-10 place-items-center border text-base font-black font-ledger"
               style={{
                 backgroundColor: 'var(--sel-bg)',
@@ -117,6 +130,7 @@ export default function App() {
       <div className="ml-20 min-h-screen overflow-x-clip">
         {/* Top Status Strip */}
         <div
+          data-intro="status"
           className="border-b px-4 py-1.5 text-[11px] font-ledger tracking-wider"
           style={{
             backgroundColor: 'var(--bg-panel-alt)',
@@ -126,7 +140,7 @@ export default function App() {
         >
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 sm:px-6 lg:px-8">
             <div className="flex items-center gap-3">
-              <span>SYS // </span>
+              <span data-intro-anchor="status">SYS // </span>
               <strong style={{ color: 'var(--ink-secondary)' }}>NORMAL</strong>
               <span className="hidden sm:inline">POD-042 // SYNCED</span>
               <span>MODE // {theme === 'dark' ? 'DARK_GREYSCALE' : 'LIGHT_PAPER'}</span>
@@ -139,6 +153,7 @@ export default function App() {
 
         {/* Header */}
         <header
+          data-intro="header"
           className="border-b px-4 py-3"
           style={{
             borderColor: 'var(--border-main)',
@@ -147,7 +162,7 @@ export default function App() {
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 sm:px-6 lg:px-8">
             <div className="flex items-center gap-4">
               <div className="flex flex-col gap-1">
-                <span className="block text-lg font-extrabold tracking-tight font-ledger leading-none">
+                <span data-intro-anchor="header" className="block text-lg font-extrabold tracking-tight font-ledger leading-none">
                   L.S.P.E.N.D
                 </span>
                 <span className="mt-[2px] block text-[10px] font-ledger tracking-widest uppercase" style={{ color: 'var(--ink-muted)' }}>
@@ -157,6 +172,10 @@ export default function App() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              <button type="button" onClick={replayIntro} className="border px-3 py-1.5 text-[11px] font-ledger font-bold tracking-wider yorha-invert-hover" style={{ borderColor: 'var(--border-main)', backgroundColor: 'var(--sel-bg)', color: 'var(--sel-ink)' }} aria-label="重播載入動畫">
+                ◇ REPLAY INTRO
+              </button>
+
               {/* Theme */}
               <div className="flex items-center border" style={{ borderColor: 'var(--border-main)', backgroundColor: 'var(--bg-panel-alt)' }} role="group" aria-label="Theme Switcher">
                 <button type="button" onClick={() => setTheme('dark')} className="px-2.5 py-1.5 text-[11px] font-ledger font-bold tracking-wider transition" style={{ backgroundColor: theme === 'dark' ? 'var(--sel-bg)' : 'transparent', color: theme === 'dark' ? 'var(--sel-ink)' : 'var(--ink-secondary)' }}>
@@ -201,10 +220,12 @@ export default function App() {
         </main>
 
         {/* Mobile FAB */}
-        <button type="button" onClick={() => setIsAddOpen(true)} aria-label="記一筆" className="fixed bottom-5 right-5 z-30 grid h-14 w-14 place-items-center border text-2xl font-ledger font-bold sm:hidden yorha-invert-hover" style={{ backgroundColor: 'var(--sel-bg)', color: 'var(--sel-ink)', borderColor: 'var(--border-main)' }}>
+        <button type="button" data-intro-hide onClick={() => setIsAddOpen(true)} aria-label="記一筆" className="fixed bottom-5 right-5 z-30 grid h-14 w-14 place-items-center border text-2xl font-ledger font-bold sm:hidden yorha-invert-hover" style={{ backgroundColor: 'var(--sel-bg)', color: 'var(--sel-ink)', borderColor: 'var(--border-main)' }}>
           +
         </button>
       </div>
+
+      <CursorSwarmIntro run={introRun} onDone={() => setIntroActive(false)} />
     </div>
   )
 }

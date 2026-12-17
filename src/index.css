@@ -246,3 +246,141 @@ body {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.3; }
 }
+/* ================= Swarm-of-cursors loading intro ================= */
+/* While .intro-active is on the app root, unrevealed regions stay hidden;
+   each cursor click adds .intro-revealed to its region. */
+.intro-active [data-intro] {
+  opacity: 0;
+  visibility: hidden;
+}
+.intro-active main {
+  visibility: hidden;
+}
+.intro-active [data-intro].intro-revealed {
+  opacity: 1;
+  visibility: visible;
+  animation: introReveal 450ms ease-out both;
+}
+.intro-active [data-intro-hide] {
+  opacity: 0;
+  visibility: hidden;
+}
+@keyframes introReveal {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.intro-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  overflow: hidden;
+}
+.intro-cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 30px;
+  height: 30px;
+  will-change: transform, opacity;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+}
+.intro-cursor-tag {
+  position: absolute;
+  left: 22px;
+  top: 16px;
+  padding: 1px 5px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  background-color: var(--sel-bg);
+  color: var(--sel-ink);
+}
+.intro-ghost {
+  position: fixed;
+  border: 1px dashed var(--trim-fg);
+  opacity: 0;
+  animation: introGhost 900ms ease-out both;
+  pointer-events: none;
+}
+@keyframes introGhost {
+  0% { opacity: 0; }
+  18% { opacity: 0.85; }
+  70% { opacity: 0.5; }
+  100% { opacity: 0; }
+}
+.intro-target {
+  position: fixed;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 1px solid var(--ink-secondary);
+  transform: rotate(45deg);
+  opacity: 0;
+  animation: introGhost 900ms ease-out both;
+  pointer-events: none;
+}
+.intro-pulse {
+  position: fixed;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border: 1.5px solid var(--ink-primary);
+  pointer-events: none;
+  animation: introPulse 600ms ease-out both;
+}
+@keyframes introPulse {
+  0% { transform: rotate(45deg) scale(0.4); opacity: 0.95; }
+  100% { transform: rotate(45deg) scale(2.6); opacity: 0; }
+}
+.intro-loading {
+  position: fixed;
+  top: 14px;
+  left: 16px;
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--ink-secondary);
+  pointer-events: none;
+}
+.intro-loading-diamond {
+  animation: hudBlink 0.9s ease-in-out infinite;
+}
+.intro-loading-progress {
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+.intro-skip {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 96;
+  padding: 8px 14px;
+  border: 1px solid var(--border-main);
+  background-color: var(--bg-panel-alt);
+  color: var(--ink-primary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+}
+.intro-skip:hover {
+  background-color: var(--sel-bg);
+  color: var(--sel-ink);
+}
+/* Donut segments cascade in after the RING cursor clicks. */
+[data-intro="donut"].intro-ring-cascade .intro-seg {
+  animation: introSeg 520ms ease-out both;
+  animation-delay: var(--intro-delay, 0ms);
+}
+@keyframes introSeg {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
