@@ -535,3 +535,33 @@ body {
   from { transform: scaleX(0); }
   to { transform: scaleX(1); }
 }
+
+/* Plan A (<1024px): regions below the first screen wait pending, then
+   reveal piece by piece when scrolled into view. Layout space is kept
+   (opacity/transform only) so scroll position never jumps. */
+.scroll-reveal-pending {
+  opacity: 0;
+  transform: translateY(12px);
+}
+.scroll-reveal-pending [data-intro-piece],
+.scroll-reveal-pending .intro-seg,
+.scroll-reveal-pending .intro-lead {
+  opacity: 0;
+}
+.scroll-reveal-pending.scroll-revealed {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 450ms ease-out, transform 450ms ease-out;
+}
+.scroll-revealed [data-intro-piece],
+.scroll-revealed .intro-seg,
+.scroll-revealed .intro-lead {
+  animation: introPieceIn 380ms ease-out both;
+  animation-delay: calc(var(--reveal-i, 0) * 45ms);
+}
+.scroll-revealed .intro-bar {
+  transform-origin: left;
+  animation: introBarGrow 480ms ease-out both;
+  animation-delay: calc(var(--reveal-i, 0) * 45ms);
+}

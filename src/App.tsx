@@ -3,14 +3,12 @@ import Overview from './pages/Overview'
 import CursorSwarmIntro from './components/CursorSwarmIntro'
 import { currentMonth, monthLabel, shiftMonth } from './format'
 
-export type ViewTab = 'all' | 'analytics' | 'records'
 export type UiTheme = 'dark' | 'light'
 
 const THEME_STORAGE_KEY = 'lspend_yorha_theme'
 
 export default function App() {
   const [month, setMonth] = useState(currentMonth())
-  const [activeTab, setActiveTab] = useState<ViewTab>('all')
   const [isAddOpen, setIsAddOpen] = useState(false)
   const [theme, setTheme] = useState<UiTheme>(() => {
     try {
@@ -93,34 +91,6 @@ export default function App() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              {/* View tabs (moved from the deleted left rail) */}
-              <div className="flex items-center border" style={{ borderColor: 'var(--border-main)', backgroundColor: 'var(--bg-panel-alt)' }} role="group" aria-label="View Tabs">
-                {[
-                  { id: 'all', code: '01', label: 'ALL' },
-                  { id: 'analytics', code: '02', label: 'ANALYTICS' },
-                  { id: 'records', code: '03', label: 'ARCHIVE' },
-                ].map((tab) => {
-                  const active = activeTab === tab.id
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      data-intro-piece={`TAB ${tab.code}`}
-                      data-intro-kind="button"
-                      onClick={() => setActiveTab(tab.id as ViewTab)}
-                      className="px-2.5 py-1.5 text-[11px] font-ledger font-bold tracking-wider transition"
-                      style={{
-                        backgroundColor: active ? 'var(--sel-bg)' : 'transparent',
-                        color: active ? 'var(--sel-ink)' : 'var(--ink-secondary)',
-                      }}
-                      aria-label={tab.label}
-                    >
-                      {active ? '■ ' : ''}{tab.code}
-                    </button>
-                  )
-                })}
-              </div>
-
               <button type="button" data-intro-piece="REPLAY INTRO" data-intro-kind="button" onClick={replayIntro} className="border px-3 py-1.5 text-[11px] font-ledger font-bold tracking-wider yorha-invert-hover" style={{ borderColor: 'var(--border-main)', backgroundColor: 'var(--sel-bg)', color: 'var(--sel-ink)' }} aria-label="重播載入動畫">
                 ◇ REPLAY INTRO
               </button>
@@ -162,7 +132,6 @@ export default function App() {
         <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
           <Overview
             month={month}
-            activeTab={activeTab}
             isAddOpen={isAddOpen}
             onCloseAdd={() => setIsAddOpen(false)}
           />

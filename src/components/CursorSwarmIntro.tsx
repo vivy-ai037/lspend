@@ -18,6 +18,14 @@ import { useEffect, useRef, useState } from 'react'
  * out and types the label, centre % accumulating. A readout names each
  * click (e.g. "U06 CAT-03"). No dialogue bubbles, nothing dragged in.
  *
+ * Below 1024px (Plan A, phone/tablet simplified): no auto-scrolling.
+ * Three cursors build only the first screen (status, header, SEC.01) in
+ * ~2.5s; a fourth (donut) joins only when the donut fits the first
+ * screen (tablet). Every other region stays pending and reveals piece
+ * by piece when scrolled into view (IntersectionObserver), which stays
+ * armed after the intro ends. Desktop >=1024px runs the full
+ * eight-cursor intro unchanged.
+ *
  * Typing/count mutate text nodes in place and restore exact originals,
  * so React keeps owning dynamic values. Caps keep real-data intros
  * bounded: archive rows beyond 18 and index/donut beyond 9 are revealed
@@ -87,6 +95,9 @@ export default function CursorSwarmIntro({ run, onDone }: Props) {
   const overlayRef = useRef<HTMLDivElement>(null)
   const [running, setRunning] = useState(false)
   const [placed, setPlaced] = useState(0)
+  const [total, setTotal] = useState(REGIONS.length)
+  const totalRef = useRef(REGIONS.length)
+  const observerRef = useRef<IntersectionObserver | null>(null)
   const [readout, setReadout] = useState('')
   const startedForRun = useRef(-1)
   const cancelRef = useRef<(() => void) | null>(null)
@@ -99,6 +110,11 @@ export default function CursorSwarmIntro({ run, onDone }: Props) {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (run === 0 && reduced) { onDoneRef.current(); return }
 
+    const compact = window.innerWidth < 1024
+    // Plan A runs the same per-element choreography ~2.2x faster so the
+    // first screen is built in ~2.5s. Desktop timing is untouched.
+    const rawSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
+    const sleep = (ms: number) => rawSleep(compact ? ms / 2.2 : ms)
     let cancelled = false
     const timers: number[] = []
     const restorers: Array<() => void> = []
@@ -106,8 +122,14 @@ export default function CursorSwarmIntro({ run, onDone }: Props) {
     const overlay = overlayRef.current
     if (!overlay) { onDoneRef.current(); return }
     overlay.innerHTML = ''
+    observerRef.current?.disconnect()
+    observerRef.current = null
+    document.querySelectorAll('.scroll-reveal-pending, .scroll-revealed')
+      .forEach((el) => el.classList.remove('scroll-reveal-pending', 'scroll-revealed'))
     document.querySelectorAll('[data-intro].intro-revealed, [data-intro-trim].intro-revealed')
       .forEach((el) => el.classList.remove('intro-revealed'))
+    totalRef.current = compact ? 3 : REGIONS.length
+    setTotal(totalRef.current)
     setPlaced(0); setReadout(''); setRunning(true)
 
     const cleanupDom = () => {
@@ -116,7 +138,10 @@ export default function CursorSwarmIntro({ run, onDone }: Props) {
       document.querySelectorAll('.intro-prep, .intro-piece-on, .intro-pressed')
         .forEach((el) => el.classList.remove('intro-prep', 'intro-piece-on', 'intro-pressed'))
       document.querySelectorAll('[data-intro], [data-intro-trim]')
-        .forEach((el) => el.classList.add('intro-revealed'))
+        .forEach((el) => {
+          // Plan A: below-fold regions stay pending until scrolled to.
+          if (!el.classList.contains('scroll-reveal-pending')) el.classList.add('intro-revealed')
+        })
     }
     const finish = () => {
       if (cancelled) return
@@ -124,11 +149,11 @@ export default function CursorSwarmIntro({ run, onDone }: Props) {
       timers.forEach(clearTimeout)
       cleanupDom()
       overlay.innerHTML = ''
-      setRunning(false); setPlaced(REGIONS.length); setReadout('')
+      setRunning(false); setPlaced(totalRef.current); setReadout('')
       onDoneRef.current()
     }
     cancelRef.current = finish
-    later(finish, run === 0 ? 14000 : 11000)
+    later(finish, compact ? 8000 : run === 0 ? 14000 : 11000)
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') finish() }
     window.addEventListener('keydown', onKey)
 
@@ -137,7 +162,7 @@ export default function CursorSwarmIntro({ run, onDone }: Props) {
         const start = performance.now()
         const frame = (now: number) => {
           if (cancelled) return resolve(false)
-          const t = clamp((now - start) / Math.max(duration, 1), 0, 1)
+          const t = clamp((now - start) / Math.max(compact ? duration / 2.2 : duration, 1), 0, 1)
           try { onUpdate(t) } catch { /* torn down */ }
           if (t < 1) requestAnimationFrame(frame); else resolve(true)
         }
@@ -254,7 +279,7 @@ export default function CursorSwarmIntro({ run, onDone }: Props) {
       restorers.push(restore)
       nodes.forEach((n) => { n.nodeValue = '' })
       const total = full.length
-      const duration = clamp(total * 16, 110, 340)
+      const duration = clamp(total * 16, 110, 340) / (compact ? 2.2 : 1)
       const start = performance.now()
       let shown = 0
       while (shown < total && !cancelled) {
@@ -598,10 +623,81 @@ export default function CursorSwarmIntro({ run, onDone }: Props) {
       cursor.el.remove()
     }
 
+    /* ------------- Plan A (<1024px): scroll-into-view reveal ------------- */
+    async function waitForEl(selector: string, maxMs: number): Promise<HTMLElement | null> {
+      const start = performance.now()
+      for (;;) {
+        const el = document.querySelector<HTMLElement>(selector)
+        if (el) return el
+        if (performance.now() - start >= maxMs) return null
+        await rawSleep(90)
+      }
+    }
+
+    function armScrollReveal(el: HTMLElement) {
+      if (el.classList.contains('scroll-reveal-pending')) return
+      el.querySelectorAll<HTMLElement>('[data-intro-piece], .intro-seg, .intro-lead')
+        .forEach((piece, i) => piece.style.setProperty('--reveal-i', String(Math.min(i, 24))))
+      el.classList.add('scroll-reveal-pending')
+      if (!observerRef.current) {
+        observerRef.current = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return
+            const target = entry.target as HTMLElement
+            observerRef.current?.unobserve(target)
+            target.classList.add('scroll-revealed')
+            // Pieces animate in staggered; then drop the reveal classes so
+            // the region is plain content again. Raw timeout: this must
+            // survive the intro finishing.
+            window.setTimeout(() => {
+              target.classList.remove('scroll-reveal-pending', 'scroll-revealed')
+            }, 1600)
+          })
+        }, { threshold: 0.08, rootMargin: '0px 0px -6% 0px' })
+      }
+      observerRef.current.observe(el)
+    }
+
+    async function armScrollRevealRegions(ids: string[]) {
+      await Promise.all(ids.map(async (id) => {
+        const el = await waitForEl(`[data-intro="${id}"]`, 6000)
+        if (el) armScrollReveal(el)
+      }))
+      document.querySelectorAll<HTMLElement>('[data-intro-trim]').forEach(armScrollReveal)
+    }
+
     async function sequence() {
       while (document.visibilityState !== 'visible' && !cancelled) await sleep(120)
       await sleep(400)
       if (cancelled) return
+      if (compact) {
+        // Plan A: 3 cursors build the first screen; no auto-scrolling.
+        // SEC.02/03, INDEX and ARCHIVE reveal when scrolled into view.
+        void armScrollRevealRegions(['sec2', 'sec3', 'index', 'archive'])
+        const firstScreen = REGIONS.filter((r) => ['status', 'header', 'sec1'].includes(r.id))
+        const flights = firstScreen.map(async (spec, i) => {
+          await rawSleep(i * 170)
+          if (!cancelled) await workCursor(spec)
+        })
+        // A 4th cursor builds the donut only if it fits the first screen
+        // (tablet); otherwise the donut scroll-reveals like the rest.
+        flights.push((async () => {
+          const donut = await waitForEl('[data-intro="donut"]', 4000)
+          if (cancelled || !donut) return
+          const r = donut.getBoundingClientRect()
+          const fitsFirstScreen = window.innerWidth >= 640 && r.top >= 0 && r.bottom <= window.innerHeight + 8
+          if (fitsFirstScreen) {
+            totalRef.current = 4
+            setTotal(4)
+            await workCursor(REGIONS.find((x) => x.id === 'donut')!)
+          } else {
+            armScrollReveal(donut)
+          }
+        })())
+        await Promise.all(flights)
+        if (!cancelled) later(finish, 250)
+        return
+      }
       let launchAt = 0
       const flights: Promise<void>[] = []
       for (let i = 0; i < REGIONS.length; i++) {
@@ -614,7 +710,11 @@ export default function CursorSwarmIntro({ run, onDone }: Props) {
       if (!cancelled) later(finish, 250)
     }
     void sequence()
-    return () => { window.removeEventListener('keydown', onKey) }
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      observerRef.current?.disconnect()
+      observerRef.current = null
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run])
 
@@ -627,7 +727,7 @@ export default function CursorSwarmIntro({ run, onDone }: Props) {
             <span className="intro-loading-diamond">◇</span>
             L.S.P.E.N.D // LOADING
             <span className="intro-loading-progress">
-              SWARM {String(placed).padStart(2, '0')}/{String(REGIONS.length).padStart(2, '0')}
+              SWARM {String(placed).padStart(2, '0')}/{String(total).padStart(2, '0')}
               {readout ? ` · ${readout}` : ''}
             </span>
           </div>

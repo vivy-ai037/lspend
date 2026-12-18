@@ -1,5 +1,4 @@
 import { useMemo, useState, useEffect, useRef } from 'react'
-import type { ViewTab } from '../App'
 import { monthLabel } from '../format'
 import {
   fetchTransactions,
@@ -18,7 +17,6 @@ import type {
 
 interface OverviewProps {
   month: string
-  activeTab?: ViewTab
   isAddOpen?: boolean
   onCloseAdd?: () => void
 }
@@ -93,7 +91,6 @@ function CornerMarks() {
 
 export default function Overview({
   month,
-  activeTab = 'all',
   isAddOpen = false,
   onCloseAdd,
 }: OverviewProps) {
@@ -153,9 +150,6 @@ export default function Overview({
       cancelled = true
     }
   }, [month, salary])
-
-  const showAnalytics = activeTab === 'all' || activeTab === 'analytics'
-  const showRecords = activeTab === 'all' || activeTab === 'records'
 
   const filteredRecords = useMemo(() => {
     if (selectedCategory === '全部') return records
@@ -451,8 +445,7 @@ export default function Overview({
       <div data-intro-trim="donut" className="yorha-trim" aria-hidden="true" />
 
       {/* ================= Chapter 02: Category Proportion ================= */}
-      {showAnalytics && (
-        <section className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+      <section className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           {/* Left: Donut Chart */}
           <div data-intro="donut" className="relative lg:col-span-6 flex flex-col items-center justify-center min-h-[420px]">
             <CornerMarks />
@@ -696,13 +689,11 @@ export default function Overview({
               </div>
             </div>
           </section>
-      )}
 
-      {showAnalytics && showRecords && <div data-intro-trim="archive" className="yorha-trim" aria-hidden="true" />}
+      <div data-intro-trim="archive" className="yorha-trim" aria-hidden="true" />
 
       {/* ================= Chapter 03: Transaction Archive ================= */}
-      {showRecords && (
-        <section data-intro="archive" className="relative yorha-panel p-6">
+      <section data-intro="archive" className="relative yorha-panel p-6">
           <CornerMarks />
           <div data-intro-step="1" className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b pb-3" style={{ borderColor: 'var(--border-subtle)' }}>
             <div>
@@ -805,8 +796,7 @@ export default function Overview({
               </div>
             )}
           </div>
-        </section>
-      )}
+      </section>
 
       {/* ================= Pod-042 New Entry Modal ================= */}
       {isAddOpen && (
