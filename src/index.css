@@ -565,3 +565,26 @@ body {
   animation: introBarGrow 480ms ease-out both;
   animation-delay: calc(var(--reveal-i, 0) * 45ms);
 }
+
+/* SEC.05 daily bars: rise from the axis when their cursor creates them,
+   or staggered when SEC.05 scroll-reveals on phone/tablet. */
+.daily-bar {
+  transform-origin: bottom;
+}
+.intro-prep [data-intro-kind="bar"]:not(.intro-piece-on) .daily-bar {
+  transform: scaleY(0);
+}
+.intro-piece-on .daily-bar {
+  animation: introBarRise 420ms ease-out both;
+}
+.scroll-reveal-pending .daily-bar {
+  transform: scaleY(0);
+}
+.scroll-revealed .daily-bar {
+  animation: introBarRise 480ms ease-out both;
+  animation-delay: calc(var(--reveal-i, 0) * 45ms);
+}
+@keyframes introBarRise {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}

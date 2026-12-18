@@ -1,4 +1,11 @@
-import type { ByCategory, MonthlyPoint, Summary, Transaction } from './types'
+import type {
+  ByCategory,
+  DailyLimit,
+  DailyPoint,
+  MonthlyPoint,
+  Summary,
+  Transaction,
+} from './types'
 
 const BASE_URL = 'http://127.0.0.1:8000'
 

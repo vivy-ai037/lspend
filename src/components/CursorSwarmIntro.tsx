@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 /**
  * Swarm-of-cursors loading intro — Figma-multiplayer style, per-element.
  *
- * Eight cursors with roles/personalities design the screen element by
+ * Twelve cursors with roles/personalities design the screen element by
  * element, none skipped: each flies a human arc to its region, drags out
  * a frame (handles + live dimension label), micro-adjusts it (nudge to
  * align with guide flashes; hero/donut get a resize-handle drag), then
@@ -18,13 +18,19 @@ import { useEffect, useRef, useState } from 'react'
  * out and types the label, centre % accumulating. A readout names each
  * click (e.g. "U06 CAT-03"). No dialogue bubbles, nothing dragged in.
  *
+ * Partner cursors split the heavy regions: U05 GAUGE lights the budget
+ * gauge cells, U08 INDEX rows inside the merged SEC.04 panel, U09/U10
+ * SEC.05-A/B build 15 bars each, U11/U12 SEC.06-A/B split the archive
+ * date groups. Partners enter slightly later and drag only their
+ * sub-frame, so paths do not collide with their main cursor.
+ *
  * Below 1024px (Plan A, phone/tablet simplified): no auto-scrolling.
  * Three cursors build only the first screen (status, header, SEC.01) in
- * ~2.5s; a fourth (donut) joins only when the donut fits the first
- * screen (tablet). Every other region stays pending and reveals piece
- * by piece when scrolled into view (IntersectionObserver), which stays
- * armed after the intro ends. Desktop >=1024px runs the full
- * eight-cursor intro unchanged.
+ * ~2.5s; a fourth (SEC.04 donut) joins only when the donut zone fits
+ * the first screen (tablet). Every other region/zone stays pending and
+ * reveals piece by piece when scrolled into view (IntersectionObserver),
+ * which stays armed after the intro ends. Desktop >=1024px runs the
+ * full twelve-cursor intro.
  *
  * Typing/count mutate text nodes in place and restore exact originals,
  * so React keeps owning dynamic values. Caps keep real-data intros
@@ -33,7 +39,10 @@ import { useEffect, useRef, useState } from 'react'
  */
 
 interface RegionSpec {
+  /** DOM region: [data-intro="<id>"] */
   id: string
+  /** Piece ownership: [data-intro-owner="<owner>"], defaults to id. */
+  owner?: string
   unit: string
   label: string
   arc: number
@@ -42,19 +51,29 @@ interface RegionSpec {
   drift: number
   pace: number
   resize?: boolean
+  /** Partner cursor: drags only a sub-frame, main cursor owns the panel. */
+  partner?: boolean
+  /** Sub-frame element inside the region. */
+  frameSel?: string
+  /** Sub-frame = half of the frameSel/region rect. */
+  frameHalf?: 'left' | 'right' | 'top' | 'bottom'
 }
 
 const REGIONS: RegionSpec[] = [
   { id: 'status', unit: 'U01', label: 'SYS', arc: -38, overshoot: 4, hesitate: 150, drift: 1.6, pace: 0.9 },
-  { id: 'header', unit: 'U02', label: 'TYPE', arc: 64, overshoot: 6, hesitate: 120, drift: 1.3, pace: 0.92 },
-  { id: 'sec1', unit: 'U03', label: 'DATA', arc: -58, overshoot: 7, hesitate: 200, drift: 2.4, pace: 1.0, resize: true },
-  { id: 'sec2', unit: 'U04', label: 'DATA', arc: 42, overshoot: 3, hesitate: 140, drift: 1.5, pace: 0.88 },
-  { id: 'sec3', unit: 'U05', label: 'DATA', arc: -50, overshoot: 5, hesitate: 230, drift: 2.8, pace: 1.08 },
-  { id: 'donut', unit: 'U06', label: 'CHART', arc: 72, overshoot: 4, hesitate: 260, drift: 1.2, pace: 1.15, resize: true },
-  { id: 'index', unit: 'U07', label: 'INDEX', arc: -44, overshoot: 4, hesitate: 130, drift: 1.5, pace: 0.9 },
-  { id: 'archive', unit: 'U08', label: 'RECORDS', arc: 54, overshoot: 5, hesitate: 170, drift: 2.2, pace: 0.98 },
+  { id: 'header', unit: 'U02', label: 'NAV', arc: 64, overshoot: 6, hesitate: 120, drift: 1.3, pace: 0.92 },
+  { id: 'sec1', unit: 'U03', label: 'SEC.01', arc: -58, overshoot: 7, hesitate: 200, drift: 2.4, pace: 1.0, resize: true },
+  { id: 'sec2', unit: 'U04', label: 'SEC.02', arc: 42, overshoot: 3, hesitate: 140, drift: 1.5, pace: 0.88 },
+  { id: 'sec2', owner: 'gauge', unit: 'U05', label: 'GAUGE', arc: -34, overshoot: 3, hesitate: 110, drift: 1.1, pace: 0.85, partner: true, frameSel: '[data-intro-gauge]' },
+  { id: 'sec3', unit: 'U06', label: 'SEC.03', arc: -50, overshoot: 5, hesitate: 230, drift: 2.8, pace: 1.08 },
+  { id: 'sec4', unit: 'U07', label: 'SEC.04', arc: 72, overshoot: 4, hesitate: 260, drift: 1.2, pace: 1.15, resize: true },
+  { id: 'sec4', owner: 'index', unit: 'U08', label: 'INDEX', arc: -44, overshoot: 4, hesitate: 130, drift: 1.5, pace: 0.9, partner: true, frameSel: '[data-intro-zone="index"]' },
+  { id: 'sec5', owner: 'sec5a', unit: 'U09', label: 'SEC.05-A', arc: 48, overshoot: 5, hesitate: 160, drift: 1.8, pace: 0.95 },
+  { id: 'sec5', owner: 'sec5b', unit: 'U10', label: 'SEC.05-B', arc: -52, overshoot: 4, hesitate: 140, drift: 1.4, pace: 0.92, partner: true, frameSel: '[data-intro-plot]', frameHalf: 'right' },
+  { id: 'sec6', owner: 'sec6a', unit: 'U11', label: 'SEC.06-A', arc: 54, overshoot: 5, hesitate: 170, drift: 2.2, pace: 0.98 },
+  { id: 'sec6', owner: 'sec6b', unit: 'U12', label: 'SEC.06-B', arc: -46, overshoot: 4, hesitate: 150, drift: 1.7, pace: 0.94, partner: true, frameSel: '[data-intro-rows]', frameHalf: 'bottom' },
 ]
-const LAUNCH_GAPS = [0, 210, 190, 240, 180, 230, 200, 220]
+const LAUNCH_GAPS = [0, 170, 150, 180, 220, 170, 190, 260, 190, 280, 190, 300]
 const MAX_ARCHIVE_ROWS = 18
 const MAX_CATEGORIES = 9
 
@@ -182,15 +201,23 @@ export default function CursorSwarmIntro({ run, onDone }: Props) {
       }
     }
 
-    function frameRect(region: HTMLElement): Rect {
-      const r = region.getBoundingClientRect()
+    function frameRect(spec: RegionSpec, region: HTMLElement): Rect {
+      const target = spec.frameSel
+        ? region.querySelector<HTMLElement>(spec.frameSel) ?? region
+        : region
+      const r = target.getBoundingClientRect()
       const left = clamp(r.left, 4, window.innerWidth - 40)
       const top = clamp(r.top, 4, window.innerHeight - 40)
-      return {
+      const rect: Rect = {
         left, top,
         width: Math.max(24, Math.min(r.width, window.innerWidth - left - 4)),
         height: Math.max(24, Math.min(r.height, window.innerHeight - top - 30)),
       }
+      if (spec.frameHalf === 'right') { rect.left += rect.width / 2; rect.width /= 2 }
+      if (spec.frameHalf === 'left') { rect.width /= 2 }
+      if (spec.frameHalf === 'bottom') { rect.top += rect.height / 2; rect.height /= 2 }
+      if (spec.frameHalf === 'top') { rect.height /= 2 }
+      return rect
     }
     /** Point clamped into viewport; below-fold pieces progress along bottom. */
     const inView = (p: Point): Point => ({
@@ -390,6 +417,17 @@ export default function CursorSwarmIntro({ run, onDone }: Props) {
         return
       }
 
+      if (kind === 'bar') {
+        const bar = piece.querySelector<HTMLElement>('.daily-bar')
+        const br = (bar ?? piece).getBoundingClientRect()
+        const topPt = inView({ x: br.left + br.width / 2, y: br.top })
+        if (!(await cursor.fly(topPt, clamp(hop * 0.8, 70, 200) * spec.pace, spec.arc * 0.2))) return
+        clickPulse(topPt, true)
+        piece.classList.add('intro-piece-on')
+        await sleep(belowFold ? 18 : 42)
+        return
+      }
+
       if (kind === 'row') {
         // Sweep across the row as its cells fill left-to-right.
         const sweep = document.createElement('div')
@@ -473,8 +511,8 @@ export default function CursorSwarmIntro({ run, onDone }: Props) {
         await sleep(40)
       }
       if (centreNode) centreNode.nodeValue = centreOriginal
-      // Centre label pieces.
-      for (const piece of region.querySelectorAll<HTMLElement>('[data-intro-piece]')) {
+      // Centre label piece.
+      for (const piece of region.querySelectorAll<HTMLElement>('[data-intro-piece="CENTRE LABEL"]')) {
         if (cancelled) return
         await createPiece(cursor, spec, piece)
       }
@@ -485,7 +523,7 @@ export default function CursorSwarmIntro({ run, onDone }: Props) {
       const region = await waitForRegion(spec.id)
       if (cancelled) return
       if (!region) { setPlaced((n) => n + 1); return }
-      const rect = frameRect(region)
+      const rect = frameRect(spec, region)
       const corner = { x: rect.left, y: rect.top }
       const opposite = { x: rect.left + rect.width, y: rect.top + rect.height }
       const spawn = edgePoint(corner, spec.arc * 1.6)
@@ -562,6 +600,8 @@ export default function CursorSwarmIntro({ run, onDone }: Props) {
       drawFrame(rect.left, rect.top, rect.width, rect.height)
 
       // Border draws in; region goes live, pieces still hidden.
+      // Partners skip this: their main cursor owns the panel border.
+      if (!spec.partner) {
       const border = document.createElement('div')
       border.className = 'intro-border-draw'
       border.style.left = `${rect.left}px`; border.style.top = `${rect.top}px`
@@ -572,38 +612,53 @@ export default function CursorSwarmIntro({ run, onDone }: Props) {
         '<span class="intro-scanline"></span>'
       overlay!.appendChild(border)
       later(() => border.remove(), 900)
-      region.classList.add('intro-prep', 'intro-revealed')
-      document.querySelectorAll(`[data-intro-trim="${spec.id}"]`)
-        .forEach((el) => el.classList.add('intro-revealed'))
+      region.classList.add('intro-revealed')
+      document.querySelectorAll<HTMLElement>('[data-intro-trim]')
+        .forEach((el) => {
+          if (el.dataset.introTrim && spec.id.startsWith(el.dataset.introTrim)) {
+            el.classList.add('intro-revealed')
+          }
+        })
+      }
+      region.classList.add('intro-prep')
       frame.classList.add('intro-frame-selected')
       setPlaced((n) => n + 1)
       await sleep(110)
       if (cancelled) return
 
-      // Create every element one by one.
-      if (spec.id === 'donut') {
+      // Create every element one by one. Ownership splits heavy regions
+      // between main and partner cursors; unowned pieces belong to the
+      // region's main cursor.
+      const owner = spec.owner ?? spec.id
+      let pieces = [...region.querySelectorAll<HTMLElement>('[data-intro-piece]')]
+        .filter((piece) => (piece.dataset.introOwner ?? spec.id) === owner)
+      if (spec.id === 'sec4' && !spec.partner) {
+        // SEC.04 head first, then the donut tour (segments/leads/centre).
+        for (const piece of pieces.filter((piece) => piece.dataset.introPiece !== 'CENTRE LABEL')) {
+          if (cancelled) return
+          await createPiece(cursor, spec, piece)
+        }
+        if (cancelled) return
         await donutTour(cursor, spec, region)
       } else {
-        let pieces = [...region.querySelectorAll<HTMLElement>('[data-intro-piece]')]
-        if (spec.id === 'index') pieces = pieces.slice(0, 2 + MAX_CATEGORIES + 1)
-        if (spec.id === 'archive') {
-          const rows = pieces.filter((p) => p.dataset.introKind === 'row')
-          if (rows.length > MAX_ARCHIVE_ROWS) {
-            const keep = new Set(rows.slice(0, MAX_ARCHIVE_ROWS))
-            const skipped = pieces.filter((p) => p.dataset.introKind === 'row' && !keep.has(p))
-            pieces = pieces.filter((p) => keep.has(p) || p.dataset.introKind !== 'row')
+        let revealSkipped: (() => void) | null = null
+        if (owner === 'index') pieces = pieces.slice(0, MAX_CATEGORIES)
+        if (spec.id === 'sec6') {
+          const rows = pieces.filter((piece) => piece.dataset.introKind === 'row')
+          const cap = Math.ceil(MAX_ARCHIVE_ROWS / 2)
+          if (rows.length > cap) {
+            const keep = new Set(rows.slice(0, cap))
+            const skipped = rows.filter((piece) => !keep.has(piece))
+            pieces = pieces.filter((piece) => keep.has(piece) || piece.dataset.introKind !== 'row')
             // Beyond-cap rows: quick reveal pass at the end (noted deviation).
-            // Reveal them only once the cursor finishes its capped tour:
-            const revealSkipped = () => skipped.forEach((p) => p.classList.add('intro-piece-on'))
-            ;(region as HTMLElement & { __revealSkipped?: () => void }).__revealSkipped = revealSkipped
+            revealSkipped = () => skipped.forEach((piece) => piece.classList.add('intro-piece-on'))
           }
         }
         for (const piece of pieces) {
           if (cancelled) return
           await createPiece(cursor, spec, piece)
         }
-        const reveal = (region as HTMLElement & { __revealSkipped?: () => void }).__revealSkipped
-        if (reveal) { setReadout(`${spec.unit} +ROWS`); reveal() }
+        if (revealSkipped) { setReadout(`${spec.unit} +ROWS`); revealSkipped() }
       }
       if (cancelled) return
 
@@ -634,6 +689,18 @@ export default function CursorSwarmIntro({ run, onDone }: Props) {
       }
     }
 
+    function revealScrollEl(target: HTMLElement) {
+      if (!target.classList.contains('scroll-reveal-pending')) return
+      observerRef.current?.unobserve(target)
+      target.classList.add('scroll-revealed')
+      // Pieces animate in staggered; then drop the reveal classes so
+      // the region is plain content again. Raw timeout: this must
+      // survive the intro finishing.
+      window.setTimeout(() => {
+        target.classList.remove('scroll-reveal-pending', 'scroll-revealed')
+      }, 1600)
+    }
+
     function armScrollReveal(el: HTMLElement) {
       if (el.classList.contains('scroll-reveal-pending')) return
       el.querySelectorAll<HTMLElement>('[data-intro-piece], .intro-seg, .intro-lead')
@@ -642,18 +709,19 @@ export default function CursorSwarmIntro({ run, onDone }: Props) {
       if (!observerRef.current) {
         observerRef.current = new IntersectionObserver((entries) => {
           entries.forEach((entry) => {
-            if (!entry.isIntersecting) return
-            const target = entry.target as HTMLElement
-            observerRef.current?.unobserve(target)
-            target.classList.add('scroll-revealed')
-            // Pieces animate in staggered; then drop the reveal classes so
-            // the region is plain content again. Raw timeout: this must
-            // survive the intro finishing.
-            window.setTimeout(() => {
-              target.classList.remove('scroll-reveal-pending', 'scroll-revealed')
-            }, 1600)
+            if (entry.isIntersecting) revealScrollEl(entry.target as HTMLElement)
           })
         }, { threshold: 0.08, rootMargin: '0px 0px -6% 0px' })
+        // Jump-scroll fallback: IO never fires when an element goes from
+        // below the viewport to above it in one frame (ratio 0 -> 0).
+        window.addEventListener('scroll', () => {
+          document.querySelectorAll<HTMLElement>('.scroll-reveal-pending')
+            .forEach((pending) => {
+              if (pending.getBoundingClientRect().top < window.innerHeight * 0.94) {
+                revealScrollEl(pending)
+              }
+            })
+        }, { passive: true })
       }
       observerRef.current.observe(el)
     }
@@ -672,24 +740,30 @@ export default function CursorSwarmIntro({ run, onDone }: Props) {
       if (cancelled) return
       if (compact) {
         // Plan A: 3 cursors build the first screen; no auto-scrolling.
-        // SEC.02/03, INDEX and ARCHIVE reveal when scrolled into view.
-        void armScrollRevealRegions(['sec2', 'sec3', 'index', 'archive'])
+        // SEC.02/03/05/06 and the INDEX zone reveal when scrolled into
+        // view; bars rise as SEC.05 enters.
+        void armScrollRevealRegions(['sec2', 'sec3', 'sec5', 'sec6'])
+        void (async () => {
+          const indexZone = await waitForEl('[data-intro-zone="index"]', 6000)
+          if (indexZone) armScrollReveal(indexZone)
+        })()
         const firstScreen = REGIONS.filter((r) => ['status', 'header', 'sec1'].includes(r.id))
         const flights = firstScreen.map(async (spec, i) => {
           await rawSleep(i * 170)
           if (!cancelled) await workCursor(spec)
         })
-        // A 4th cursor builds the donut only if it fits the first screen
-        // (tablet); otherwise the donut scroll-reveals like the rest.
+        // A 4th cursor builds SEC.04 (head + donut) only if the donut
+        // zone fits the first screen (tablet); otherwise the donut zone
+        // scroll-reveals like the rest. INDEX rows always scroll-reveal.
         flights.push((async () => {
-          const donut = await waitForEl('[data-intro="donut"]', 4000)
+          const donut = await waitForEl('[data-intro-zone="donut"]', 4000)
           if (cancelled || !donut) return
           const r = donut.getBoundingClientRect()
           const fitsFirstScreen = window.innerWidth >= 640 && r.top >= 0 && r.bottom <= window.innerHeight + 8
           if (fitsFirstScreen) {
             totalRef.current = 4
             setTotal(4)
-            await workCursor(REGIONS.find((x) => x.id === 'donut')!)
+            await workCursor(REGIONS.find((x) => x.id === 'sec4' && !x.partner)!)
           } else {
             armScrollReveal(donut)
           }

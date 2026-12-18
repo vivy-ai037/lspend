@@ -269,7 +269,11 @@ def get_daily_last_30_days() -> list[dict]:
         rows = conn.execute(
             """
             SELECT date,
-                   COALESCE(SUM(amount_hkd), 0) AS total_hkd
+                   COALESCE(SUM(amount_hkd), 0) AS total_hkd,
+                   COALESCE(SUM(CASE WHEN is_fixed = 1
+                                     THEN amount_hkd ELSE 0 END), 0) AS fixed_hkd,
+                   COALESCE(SUM(CASE WHEN is_fixed = 0 OR is_fixed IS NULL
+                                     THEN amount_hkd ELSE 0 END), 0) AS flexible_hkd
             FROM transactions
             WHERE date >= date('now', '-29 days')
             GROUP BY date

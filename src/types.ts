@@ -38,6 +38,10 @@ export interface MonthlyPoint {
 export interface DailyPoint {
   date: string
   total_hkd: number
+  // Fixed/flexible split (is_fixed=1 vs 0/NULL); optional so an older
+  // backend without the split still type-checks against the UI.
+  fixed_hkd?: number
+  flexible_hkd?: number
 }
 
 export interface DailyLimit {

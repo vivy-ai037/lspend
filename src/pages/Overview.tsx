@@ -103,6 +103,8 @@ export default function Overview({
   const [dailyLimit, setDailyLimit] = useState<DailyLimit | null>(null)
   const [salary, setSalary] = useState<number>(DEFAULT_SALARY)
   const [selectedCategory, setSelectedCategory] = useState<string>('全部')
+  const [dailyMode, setDailyMode] = useState<'flexible' | 'all'>('flexible')
+  const [selectedDay, setSelectedDay] = useState<string | null>(null)
   const [titleInput, setTitleInput] = useState('')
   const [amountInput, setAmountInput] = useState('')
   const [categoryInput, setCategoryInput] = useState('')
@@ -272,19 +274,42 @@ export default function Overview({
     return items
   })()
 
-  const dailySeries = useMemo(
-    () =>
-      dailyData.map((d) => ({
-        day: d.date.slice(-2),
-        value: d.total_hkd,
-      })),
-    [dailyData]
-  )
+  // SEC.05: last 30 days, zero-filled (backend only returns days that
+  // have transactions). 日常支出 = flexible only, so rent day does not
+  // flatten every other bar; 全部支出 = total. Older backends without
+  // the split fall back to total for both modes.
+  const dailySeries = useMemo(() => {
+    const byDate = new Map(dailyData.map((d) => [d.date, d]))
+    const out: Array<{ date: string; label: string; value: number }> = []
+    const today = new Date()
+    for (let i = 29; i >= 0; i--) {
+      const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i)
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+      const point = byDate.get(key)
+      const value = !point
+        ? 0
+        : dailyMode === 'flexible'
+          ? (point.flexible_hkd ?? point.total_hkd)
+          : point.total_hkd
+      out.push({ date: key, label: `${d.getMonth() + 1}/${d.getDate()}`, value })
+    }
+    return out
+  }, [dailyData, dailyMode])
 
   const maxDaily = useMemo(
     () => Math.max(...dailySeries.map((d) => d.value), 1),
     [dailySeries]
   )
+  const dailyTotal = useMemo(
+    () => dailySeries.reduce((sum, d) => sum + d.value, 0),
+    [dailySeries]
+  )
+  const dailyAvg = dailyTotal / 30
+  const peakDay = useMemo(
+    () => dailySeries.reduce((best, d) => (d.value > best.value ? d : best), dailySeries[0]),
+    [dailySeries]
+  )
+  const selectedDayPoint = dailySeries.find((d) => d.date === selectedDay) ?? null
 
   const handleAddRecord = (e: React.FormEvent) => {
     e.preventDefault()
@@ -333,9 +358,9 @@ export default function Overview({
   return (
     <div className="space-y-8">
       {/* ================= Chapter 01: KPI Bento Grid ================= */}
-      <section className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-12">
+      <section className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-12">
         {/* Hero Card (6 cols) */}
-        <div data-intro="sec1" className="relative yorha-panel p-6 lg:col-span-6">
+        <div data-intro="sec1" className="relative yorha-panel flex h-full flex-col justify-between p-4 lg:col-span-6">
           <CornerMarks />
           <div data-intro-step="1" className="flex items-center justify-between gap-2">
             <span data-intro-anchor="sec1" data-intro-piece="SEC.01 TITLE" data-intro-kind="text" className="block text-[10px] font-ledger font-bold uppercase tracking-widest">
@@ -346,8 +371,8 @@ export default function Overview({
             </span>
           </div>
 
-          <div data-intro-step="2" className="my-6">
-            <div data-intro-piece="TOTAL AMOUNT" data-intro-kind="amount" data-intro-count className="text-5xl font-extrabold font-ledger tracking-tighter">
+          <div data-intro-step="2" className="my-3">
+            <div data-intro-piece="TOTAL AMOUNT" data-intro-kind="amount" data-intro-count className="text-4xl font-extrabold font-ledger tracking-tighter">
               ${animatedTotalOutflow.toLocaleString(undefined, {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2,
@@ -355,7 +380,7 @@ export default function Overview({
             </div>
           </div>
 
-          <div data-intro-step="3" data-intro-pop className="border-t pt-4 flex flex-wrap items-center gap-4 text-xs font-ledger">
+          <div data-intro-step="3" data-intro-pop className="border-t pt-3 flex flex-wrap items-center gap-4 text-xs font-ledger">
             <span data-intro-piece="ENTRIES" data-intro-kind="text" style={{ borderColor: 'var(--border-main)' }}>
               ENTRIES: {animatedEntriesCount}
             </span>
@@ -365,7 +390,7 @@ export default function Overview({
         </div>
 
         {/* Budget Block Gauge Card (3 cols) */}
-        <div data-intro="sec2" className="relative yorha-panel p-6 lg:col-span-3">
+        <div data-intro="sec2" className="relative yorha-panel flex h-full flex-col justify-between p-4 lg:col-span-3">
           <CornerMarks />
           <div data-intro-step="1" className="flex items-center justify-between">
             <span data-intro-anchor="sec2" data-intro-piece="SEC.02 TITLE" data-intro-kind="text" className="block text-[10px] font-ledger font-bold uppercase tracking-widest">
@@ -374,7 +399,7 @@ export default function Overview({
             <span data-intro-piece="BUDGET %" data-intro-kind="amount" data-intro-count className="text-xs font-ledger font-bold">67.6%</span>
           </div>
 
-          <div data-intro-step="2" className="my-6">
+          <div data-intro-step="2" className="my-3">
             <div data-intro-piece="FIXED AMOUNT" data-intro-kind="amount" data-intro-count className="text-3xl font-extrabold font-ledger">
               ${animatedMonthFixedTotal.toLocaleString()}
             </div>
@@ -383,11 +408,11 @@ export default function Overview({
             </p>
           </div>
 
-          <div data-intro-step="3" data-intro-gauge className="grid grid-cols-16 gap-1 mt-6" aria-label="預算刻度">
+          <div data-intro-step="3" data-intro-gauge className="grid grid-cols-16 gap-1 mt-3" aria-label="預算刻度">
             {Array.from({ length: 16 }).map((_, idx) => (
               <span
                 key={idx}
-                data-intro-piece={`GAUGE ${idx + 1}`}
+                data-intro-piece={`GAUGE ${idx + 1}`} data-intro-owner="gauge"
                 data-intro-kind="cell"
                 className="h-3 border"
                 style={{
@@ -401,13 +426,13 @@ export default function Overview({
         </div>
 
         {/* Daily Limit Card (3 cols) */}
-        <div data-intro="sec3" className="relative yorha-panel p-6 lg:col-span-3">
+        <div data-intro="sec3" className="relative yorha-panel flex h-full flex-col justify-between p-4 lg:col-span-3">
           <CornerMarks />
           <span data-intro-anchor="sec3" data-intro-piece="SEC.03 TITLE" data-intro-kind="text" className="block text-[10px] font-ledger font-bold uppercase tracking-widest mb-4">
             SEC.03 // DAILY LIMIT
           </span>
 
-          <div data-intro-step="2" className="my-4">
+          <div data-intro-step="2" className="my-3">
             <div data-intro-piece="DAILY AMOUNT" data-intro-kind="amount" data-intro-count className="text-3xl font-extrabold font-ledger">
               ${animatedDailyAvailable.toLocaleString(undefined, {
                 minimumFractionDigits: 2,
@@ -442,14 +467,27 @@ export default function Overview({
         </div>
       </section>
 
-      <div data-intro-trim="donut" className="yorha-trim" aria-hidden="true" />
+      <div data-intro-trim="sec4" className="yorha-trim" aria-hidden="true" />
 
-      {/* ================= Chapter 02: Category Proportion ================= */}
-      <section className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          {/* Left: Donut Chart */}
-          <div data-intro="donut" className="relative lg:col-span-6 flex flex-col items-center justify-center min-h-[420px]">
+      {/* ===== Middle band: SEC.04 categories (donut+INDEX merged) | SEC.05 last 30 days ===== */}
+      <section className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
+          <div data-intro="sec4" className="relative yorha-panel flex h-full flex-col p-5 lg:col-span-7">
             <CornerMarks />
-            <div data-intro-step="1" data-intro-effect="donut" className="relative w-full max-w-[440px]">
+            <div data-intro-step="1" className="mb-4 flex items-start justify-between gap-3 border-b pb-3" style={{ borderColor: 'var(--border-subtle)' }}>
+              <div>
+                <span data-intro-anchor="sec4" data-intro-piece="SEC.04 TITLE" data-intro-kind="text" className="block text-[10px] font-ledger font-bold uppercase tracking-widest">
+                  SEC.04 // CATEGORIES
+                </span>
+                <h2 data-intro-piece="消費分類佔比" data-intro-kind="text" className="font-editorial text-lg font-bold">消費分類佔比</h2>
+              </div>
+              <span data-intro-piece="SEC.04 TOTAL" data-intro-kind="text" className="text-[10px] font-ledger" style={{ color: 'var(--ink-muted)' }}>
+                TOTAL: ${totalOutflow.toLocaleString()}
+              </span>
+            </div>
+            <div className="grid flex-1 grid-cols-1 items-center gap-4 sm:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+            {/* Donut zone */}
+            <div data-intro-zone="donut" className="flex items-center justify-center">
+            <div data-intro-step="1" data-intro-effect="donut" className="relative w-full max-w-[330px]">
               <svg className="w-full h-auto" viewBox="0 0 400 280" role="img" aria-label="分類佔比">
                 {/* Outer tick ring */}
                 {Array.from({ length: 60 }).map((_, t) => {
@@ -623,31 +661,18 @@ export default function Overview({
                 </text>
               </svg>
             </div>
-          </div>
-
-          {/* Right: Category List */}
-          <div data-intro="index" className="relative lg:col-span-6 flex flex-col min-h-[420px]">
-            <CornerMarks />
-            <div data-intro-step="1" className="flex items-center justify-between border-b pb-4 mb-6" style={{ borderColor: 'var(--border-subtle)' }}>
-              <div>
-                <span data-intro-anchor="index" data-intro-piece="INDEX TITLE" data-intro-kind="text" className="block text-[10px] font-ledger font-bold uppercase tracking-widest">
-                  INDEX // CATEGORIES
-                </span>
-                <h2 data-intro-piece="消費分類佔比" data-intro-kind="text" className="font-editorial text-lg font-bold">消費分類佔比</h2>
-              </div>
-              <span data-intro-piece="INDEX TOTAL" data-intro-kind="text" className="text-[10px] font-ledger text-[#596168]">
-                TOTAL: ${totalOutflow.toLocaleString()}
-              </span>
             </div>
 
-            <div data-intro-step="2" data-intro-rows className="space-y-2">
+            {/* INDEX zone: tightened rows, hairline divider on sm+ */}
+            <div data-intro-zone="index" className="flex flex-col justify-center sm:border-l sm:pl-4" style={{ borderColor: 'var(--border-subtle)' }}>
+            <div data-intro-step="2" data-intro-rows className="space-y-1.5">
               {chartCategories.map((cat) => (
-                <div data-intro-piece={cat.code} data-intro-kind="row" className="relative flex min-h-[52px] items-center border px-3 py-2 transition group" key={cat.name}>
+                <div data-intro-piece={cat.code} data-intro-kind="row" data-intro-owner="index" className="relative flex min-h-[40px] items-center border px-3 py-1.5 transition group" key={cat.name}>
                   <CornerMarks className="absolute inset-0 pointer-events-none" />
                   <button
                     type="button"
                     onClick={() => setSelectedCategory(cat.name)}
-                    className="border-0 bg-transparent p-0 w-full grid grid-cols-[52px_minmax(0,1fr)_108px_78px] sm:grid-cols-[64px_minmax(0,1fr)_148px_100px] items-center gap-3 text-left"
+                    className="border-0 bg-transparent p-0 w-full grid grid-cols-[46px_minmax(0,1fr)_76px_64px] items-center gap-2 text-left"
                     style={{
                       borderColor: 'var(--border-main)',
                       backgroundColor: selectedCategory === cat.name ? 'var(--bg-hover)' : 'transparent',
@@ -664,7 +689,7 @@ export default function Overview({
                     </span>
                     <div className="flex items-center gap-2">
                       <div
-                        className="h-1 w-14 shrink-0 overflow-hidden sm:w-24"
+                        className="h-1 w-8 shrink-0 overflow-hidden sm:w-12"
                         style={{ backgroundColor: 'var(--bg-subtle)' }}
                       >
                         <div
@@ -688,19 +713,100 @@ export default function Overview({
               ))}
               </div>
             </div>
-          </section>
+            </div>
+          </div>
 
-      <div data-intro-trim="archive" className="yorha-trim" aria-hidden="true" />
+          {/* SEC.05: last 30 days bar chart */}
+          <div data-intro="sec5" className="relative yorha-panel flex h-full flex-col p-5 lg:col-span-5">
+            <CornerMarks />
+            <div data-intro-step="1" className="mb-3 flex flex-wrap items-start justify-between gap-3 border-b pb-3" style={{ borderColor: 'var(--border-subtle)' }}>
+              <div>
+                <span data-intro-anchor="sec5" data-intro-piece="SEC.05 TITLE" data-intro-kind="text" data-intro-owner="sec5a" className="block text-[10px] font-ledger font-bold uppercase tracking-widest">
+                  SEC.05 // LAST 30 DAYS
+                </span>
+                <h2 data-intro-piece="過去30日支出" data-intro-kind="text" data-intro-owner="sec5a" className="font-editorial text-lg font-bold">過去30日支出</h2>
+              </div>
+              <div className="flex items-center border" style={{ borderColor: 'var(--border-main)', backgroundColor: 'var(--bg-panel-alt)' }} role="group" aria-label="支出範圍">
+                <button type="button" data-intro-piece="日常支出" data-intro-kind="button" data-intro-owner="sec5a" onClick={() => { setDailyMode('flexible'); setSelectedDay(null) }} className="px-2.5 py-1.5 text-[11px] font-ledger font-bold tracking-wider transition" style={{ backgroundColor: dailyMode === 'flexible' ? 'var(--sel-bg)' : 'transparent', color: dailyMode === 'flexible' ? 'var(--sel-ink)' : 'var(--ink-secondary)' }}>
+                  {dailyMode === 'flexible' ? '■ ' : ''}日常支出
+                </button>
+                <button type="button" data-intro-piece="全部支出" data-intro-kind="button" data-intro-owner="sec5a" onClick={() => { setDailyMode('all'); setSelectedDay(null) }} className="border-l px-2.5 py-1.5 text-[11px] font-ledger font-bold tracking-wider transition" style={{ borderColor: 'var(--border-main)', backgroundColor: dailyMode === 'all' ? 'var(--sel-bg)' : 'transparent', color: dailyMode === 'all' ? 'var(--sel-ink)' : 'var(--ink-secondary)' }}>
+                  {dailyMode === 'all' ? '■ ' : ''}全部支出
+                </button>
+              </div>
+            </div>
 
-      {/* ================= Chapter 03: Transaction Archive ================= */}
-      <section data-intro="archive" className="relative yorha-panel p-6">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-ledger tabular-nums" style={{ color: 'var(--ink-secondary)' }}>
+              <span data-intro-piece="30D TOTAL" data-intro-kind="text" data-intro-owner="sec5a">TOTAL ${Math.round(dailyTotal).toLocaleString()}</span>
+              <span data-intro-piece="30D AVG" data-intro-kind="text" data-intro-owner="sec5a">AVG ${Math.round(dailyAvg).toLocaleString()}/日</span>
+              <span data-intro-piece="30D PEAK" data-intro-kind="text" data-intro-owner="sec5b">◇ PEAK {peakDay.label} ${Math.round(peakDay.value).toLocaleString()}</span>
+            </div>
+
+            <div className="mt-3 grid flex-1 grid-cols-[40px_minmax(0,1fr)] gap-2">
+              {/* Amount axis */}
+              <div className="relative text-right text-[9px] font-ledger tabular-nums" style={{ color: 'var(--ink-muted)' }} aria-hidden="true">
+                <span className="absolute right-0 top-0">${Math.round(maxDaily).toLocaleString()}</span>
+                <span className="absolute right-0" style={{ bottom: `${(dailyAvg / maxDaily) * 100}%`, transform: 'translateY(50%)' }}>AVG</span>
+                <span className="absolute bottom-0 right-0">$0</span>
+              </div>
+              {/* Plot */}
+              <div data-intro-plot className="relative flex min-h-[220px] items-end gap-[3px] border-b border-l" style={{ borderColor: 'var(--border-subtle)' }}>
+                <div className="pointer-events-none absolute inset-x-0 border-t border-dashed" style={{ bottom: `${(dailyAvg / maxDaily) * 100}%`, borderColor: 'var(--trim-fg)' }} aria-hidden="true" />
+                {dailySeries.map((d, i) => {
+                  const isPeak = d.date === peakDay.date && d.value > 0
+                  const isSelected = d.date === selectedDay
+                  return (
+                    <button
+                      key={d.date}
+                      type="button"
+                      data-intro-piece={`BAR ${d.label}`}
+                      data-intro-kind="bar"
+                      data-intro-owner={i < 15 ? 'sec5a' : 'sec5b'}
+                      onClick={() => setSelectedDay(isSelected ? null : d.date)}
+                      className="group flex h-full min-w-0 flex-1 items-end justify-center bg-transparent p-0"
+                      aria-label={`${d.label} 支出 $${Math.round(d.value).toLocaleString()}`}
+                      title={`${d.label} · $${Math.round(d.value).toLocaleString()}`}
+                    >
+                      <span
+                        className="daily-bar block w-full max-w-[14px]"
+                        style={{
+                          height: d.value > 0 ? `${Math.max((d.value / maxDaily) * 100, 1.5)}%` : '2px',
+                          backgroundColor: isSelected || isPeak ? 'var(--sel-bg)' : 'var(--ink-secondary)',
+                          opacity: d.value > 0 ? (isSelected || isPeak ? 1 : 0.75) : 0.35,
+                          outline: isSelected ? '1px solid var(--ink-primary)' : undefined,
+                          transition: 'height 500ms ease-out, opacity 200ms ease',
+                        }}
+                      />
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+            {/* Date axis: every 5th day + today */}
+            <div className="ml-[48px] mt-1.5 flex justify-between text-[9px] font-ledger tabular-nums" style={{ color: 'var(--ink-muted)' }} aria-hidden="true">
+              {dailySeries.filter((_, i) => i % 5 === 0 || i === 29).map((d) => (
+                <span key={d.date}>{d.label}</span>
+              ))}
+            </div>
+            <div data-intro-piece="DAY READOUT" data-intro-kind="text" data-intro-owner="sec5b" className="mt-2 border px-3 py-1.5 text-[11px] font-ledger tabular-nums" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-panel-alt)', color: 'var(--ink-secondary)' }}>
+              {selectedDayPoint
+                ? `${selectedDayPoint.label} · $${Math.round(selectedDayPoint.value).toLocaleString()}${dailyMode === 'flexible' ? '（日常）' : '（全部）'}`
+                : `◇ 最高一日 ${peakDay.label} · $${Math.round(peakDay.value).toLocaleString()} — 撳任何一支 bar 睇嗰日`}
+            </div>
+          </div>
+      </section>
+
+      <div data-intro-trim="sec6" className="yorha-trim" aria-hidden="true" />
+
+      {/* ================= SEC.06: Transaction Archive ================= */}
+      <section data-intro="sec6" className="relative yorha-panel p-5">
           <CornerMarks />
           <div data-intro-step="1" className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b pb-3" style={{ borderColor: 'var(--border-subtle)' }}>
             <div>
-              <span data-intro-anchor="archive" data-intro-piece="ARCHIVE TITLE" data-intro-kind="text" className="block text-[10px] font-ledger font-bold uppercase tracking-widest">
-                ARCHIVE // {selectedCategory.toUpperCase()}
+              <span data-intro-anchor="sec6" data-intro-piece="SEC.06 TITLE" data-intro-kind="text" data-intro-owner="sec6a" className="block text-[10px] font-ledger font-bold uppercase tracking-widest">
+                SEC.06 // ARCHIVE · {selectedCategory.toUpperCase()}
               </span>
-              <h2 data-intro-piece="交易明細紀錄" data-intro-kind="text" className="font-editorial text-lg font-bold">交易明細紀錄</h2>
+              <h2 data-intro-piece="交易明細紀錄" data-intro-kind="text" data-intro-owner="sec6a" className="font-editorial text-lg font-bold">交易明細紀錄</h2>
             </div>
 
             <div className="flex flex-wrap gap-1.5">
@@ -709,7 +815,7 @@ export default function Overview({
                 return (
                   <button
                     key={cat}
-                    data-intro-piece={`CHIP ${cat}`}
+                    data-intro-piece={`CHIP ${cat}`} data-intro-owner="sec6a"
                     data-intro-kind="button"
                     type="button"
                     onClick={() => setSelectedCategory(cat)}
@@ -729,7 +835,7 @@ export default function Overview({
           </div>
 
           <div data-intro-step="2" data-intro-rows className="space-y-4">
-            {dailyGroups.map((group) => (
+            {dailyGroups.map((group, groupIdx) => (
               <div
                 key={group.date}
                 className="relative border border-l-4 overflow-hidden"
@@ -738,7 +844,7 @@ export default function Overview({
                   borderLeftColor: 'var(--ink-secondary)',
                 }}
               >
-                <div data-intro-piece={`DAY ${group.displayDate}`} data-intro-kind="row" className="flex items-center justify-between px-4 py-3 border-b" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-panel-alt)' }}>
+                <div data-intro-piece={`DAY ${group.displayDate}`} data-intro-kind="row" data-intro-owner={groupIdx < Math.ceil(dailyGroups.length / 2) ? 'sec6a' : 'sec6b'} className="flex items-center justify-between px-4 py-3 border-b" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-panel-alt)' }}>
                   <div className="flex items-center gap-3">
                     <span className="border px-2 py-1 text-[10px] font-ledger font-bold" style={{ borderColor: 'var(--border-main)', backgroundColor: 'var(--sel-bg)', color: 'var(--sel-ink)' }}>
                       DAY
@@ -766,6 +872,7 @@ export default function Overview({
                       key={item.id}
                       data-intro-piece={item.code}
                       data-intro-kind="row"
+                      data-intro-owner={groupIdx < Math.ceil(dailyGroups.length / 2) ? 'sec6a' : 'sec6b'}
                       className="grid grid-cols-[76px_minmax(0,1fr)_92px] items-center gap-3 px-4 py-3 transition"
                     >
                       <span className="justify-self-start border px-2 py-1 text-[10px] font-ledger font-bold" style={{ borderColor: 'var(--border-main)' }}>
